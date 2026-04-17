@@ -1,0 +1,2991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Integration Test Buddy</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0e0e0e;
+    --bg2: #161616;
+    --bg3: #1e1e1e;
+    --border: #2a2a2a;
+    --border2: #363636;
+    --text: #e8e8e8;
+    --text2: #888;
+    --text3: #555;
+    --accent: #39ff7a;
+    --accent2: #1a7a3a;
+    --warn: #ffb347;
+    --err: #ff5555;
+    --info: #5599ff;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  #app {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    grid-template-rows: 40px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  #header {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    background: var(--bg2);
+  }
+
+  #header .logo {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  #header .sep { color: var(--text3); }
+
+  #header .sub {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  #header .badge {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+    padding: 1px 6px;
+    border-radius: 2px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Sidebar */
+  #sidebar {
+    border-right: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-section {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    padding: 8px 14px 4px;
+    text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 12px;
+    border-left: 2px solid transparent;
+    transition: all 0.1s;
+    user-select: none;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--bg3); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: var(--bg3); }
+
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+    flex-shrink: 0;
+  }
+  .nav-item.active .nav-dot { background: var(--accent); }
+
+  /* Main */
+  #main {
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel { display: none; flex-direction: column; gap: 14px; }
+  .panel.active { display: flex; }
+
+  /* Form elements */
+  .field-label {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  textarea, input[type="text"], select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 3px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.1s;
+  }
+
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--border2);
+  }
+
+  select {
+    cursor: pointer;
+    height: 32px;
+    resize: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+  }
+
+  .row { display: flex; gap: 12px; }
+  .row > .field { flex: 1; }
+  .field { display: flex; flex-direction: column; }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 3px;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    transition: all 0.1s;
+    align-self: flex-start;
+  }
+  .btn:hover { border-color: var(--accent2); color: var(--accent); }
+  .btn.primary { border-color: var(--accent2); color: var(--accent); }
+  .btn.primary:hover { background: var(--accent2); color: #fff; }
+  .btn.small { font-size: 11px; padding: 4px 10px; }
+
+  .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* Output */
+  .output {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 14px;
+    font-size: 12px;
+    line-height: 1.7;
+    min-height: 60px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--text);
+    position: relative;
+  }
+
+  .output.empty { color: var(--text3); font-style: italic; }
+
+  .output .copy-btn {
+    position: absolute;
+    top: 8px; right: 8px;
+    font-size: 10px;
+    padding: 2px 8px;
+    cursor: pointer;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    color: var(--text3);
+    border-radius: 2px;
+    font-family: var(--mono);
+    transition: all 0.1s;
+  }
+
+  .output .copy-btn:hover { color: var(--accent); border-color: var(--accent2); }
+
+  /* Tags / chips */
+  .chip {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    margin: 2px 3px 2px 0;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    transition: all 0.1s;
+    user-select: none;
+  }
+  .chip:hover, .chip.active { border-color: var(--accent2); color: var(--accent); background: rgba(57,255,122,0.05); }
+  .chip.cat-neg { border-color: #7a2222; color: #ff8080; }
+  .chip.cat-neg.active, .chip.cat-neg:hover { background: rgba(255,85,85,0.07); }
+  .chip.cat-bound { border-color: #7a5a22; color: var(--warn); }
+  .chip.cat-auth { border-color: #225a7a; color: var(--info); }
+  .chip.cat-perf { border-color: #4a227a; color: #cc88ff; }
+
+  /* Cards */
+  .card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 14px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .card-body {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+
+  /* Library grid */
+  .lib-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .lib-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color 0.1s;
+  }
+  .lib-card:hover { border-color: var(--border2); }
+  .lib-card .lc-title { font-size: 11px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .lib-card .lc-desc { font-size: 11px; color: var(--text3); line-height: 1.5; }
+  .lib-card .lc-cat { font-size: 10px; color: var(--text3); margin-top: 6px; }
+
+  /* Search */
+  .search-wrap { position: relative; }
+  .search-wrap input { padding-left: 28px; }
+  .search-icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 13px; pointer-events: none; }
+
+  /* Snippet result */
+  .snippet-out {
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 12px 14px;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #aaddaa;
+    white-space: pre;
+    overflow-x: auto;
+    font-family: var(--mono);
+  }
+
+  /* Status line */
+  #statusbar {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 3px 16px;
+    font-size: 10px;
+    color: var(--text3);
+    display: flex;
+    gap: 16px;
+  }
+
+  /* Section heading */
+  .section-head {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    margin-bottom: 2px;
+  }
+
+  .highlight { color: var(--accent); }
+  .muted { color: var(--text3); }
+
+  /* Tabs inside panel */
+  .sub-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .sub-tab {
+    font-size: 11px;
+    padding: 5px 12px;
+    cursor: pointer;
+    color: var(--text3);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.1s;
+  }
+  .sub-tab:hover { color: var(--text); }
+  .sub-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .sub-panel { display: none; }
+  .sub-panel.active { display: block; }
+
+  /* TC blocks */
+  .tc-section {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 10px 0 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2px;
+  }
+  .tc-block {
+    padding: 8px 0 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tc-block:last-child { border-bottom: none; }
+  .tc-header {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .tc-num { color: var(--accent); font-weight: 500; font-size: 11px; flex-shrink: 0; }
+  .tc-name { color: var(--text); font-size: 12px; flex: 1; }
+  .tc-gen-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border: 1px solid var(--accent2);
+    background: transparent;
+    color: var(--accent);
+    border-radius: 2px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.1s;
+  }
+  .tc-gen-btn:hover { background: var(--accent2); color: #fff; }
+  .tc-row {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    padding-left: 2px;
+  }
+  .tc-lbl { color: var(--text3); min-width: 56px; flex-shrink: 0; }
+  .tc-val { color: var(--text2); }
+
+  /* JSON validator findings */
+  .jv-finding {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 6px 10px;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 1.5;
+    border: 1px solid transparent;
+  }
+  .jv-finding.error   { background: rgba(255,85,85,0.06);  border-color: rgba(255,85,85,0.2);  }
+  .jv-finding.warning { background: rgba(255,179,71,0.06); border-color: rgba(255,179,71,0.2); }
+  .jv-finding.info    { background: rgba(85,153,255,0.06); border-color: rgba(85,153,255,0.2); }
+  .jv-finding.ok      { background: rgba(57,255,122,0.05); border-color: rgba(57,255,122,0.15);}
+  .jv-badge { font-size: 10px; font-weight: 500; padding: 1px 6px; border-radius: 2px; flex-shrink: 0; min-width: 52px; text-align: center; }
+  .jv-badge.error   { background: rgba(255,85,85,0.18);  color: #ff5555; }
+  .jv-badge.warning { background: rgba(255,179,71,0.18); color: #ffb347; }
+  .jv-badge.info    { background: rgba(85,153,255,0.18); color: #5599ff; }
+  .jv-badge.ok      { background: rgba(57,255,122,0.15); color: #39ff7a; }
+  .jv-path { font-family: var(--mono); font-size: 11px; color: var(--accent); flex-shrink: 0; min-width: 80px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jv-msg  { color: var(--text2); flex: 1; }
+  .jv-fix  { font-size: 11px; color: var(--text3); flex-shrink: 0; font-style: italic; }
+  .jv-group-head { font-size: 10px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 0 3px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+
+  /* Status code cards */
+  .status-card {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 7px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.1s;
+  }
+  .status-card:hover { border-color: var(--border2); }
+  .status-code { font-family: var(--mono); font-weight: 500; min-width: 38px; flex-shrink: 0; font-size: 13px; }
+  .status-name { font-weight: 500; color: var(--text); min-width: 180px; flex-shrink: 0; }
+  .status-desc { color: var(--text3); font-size: 11px; flex: 1; }
+  .status-2xx { color: #39ff7a; }
+  .status-3xx { color: #5599ff; }
+  .status-4xx { color: #ffb347; }
+  .status-5xx { color: #ff5555; }
+  .status-detail { display: none; padding: 8px 10px 4px; border-top: 1px solid var(--border); margin-top: 4px; }
+  .status-detail.open { display: block; }
+  .status-detail-row { display: flex; gap: 8px; font-size: 11px; margin-bottom: 5px; }
+  .status-detail-label { color: var(--text3); min-width: 80px; flex-shrink: 0; }
+  .status-detail-val { color: var(--text2); }
+
+  /* Regex results */
+  .rx-result {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+  .rx-result.match   { background: rgba(57,255,122,0.07); border: 1px solid rgba(57,255,122,0.2); }
+  .rx-result.nomatch { background: rgba(255,85,85,0.06);  border: 1px solid rgba(255,85,85,0.15); }
+  .rx-icon  { font-size: 11px; flex-shrink: 0; min-width: 14px; }
+  .rx-val   { color: var(--text); flex: 1; word-break: break-all; }
+  .rx-match { background: rgba(57,255,122,0.25); color: #39ff7a; border-radius: 2px; padding: 0 2px; }
+  .rx-count { font-size: 10px; color: var(--text3); flex-shrink: 0; }
+
+  /* cURL output */
+  #curl-auth-val-wrap { display: none; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  .tag-get { color: #39ff7a; } .tag-post { color: #5599ff; }
+  .tag-put { color: var(--warn); } .tag-del { color: var(--err); }
+  .tag-patch { color: #cc88ff; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="header">
+    <span class="logo">ITB</span>
+    <span class="sep">/</span>
+    <span class="sub">integration test buddy</span>
+    <span class="badge">OFFLINE</span>
+  </div>
+
+  <div id="sidebar">
+    <div class="nav-section">Tools</div>
+    <div class="nav-item active" onclick="nav('postman')"><div class="nav-dot"></div>Postman parser</div>
+    <div class="nav-item" onclick="nav('ideas')"><div class="nav-dot"></div>Test ideas</div>
+    <div class="nav-item" onclick="nav('sql')"><div class="nav-dot"></div>SQL validator</div>
+    <div class="nav-item" onclick="nav('snippets')"><div class="nav-dot"></div>PW snippets</div>
+    <div class="nav-item" onclick="nav('jsonval')"><div class="nav-dot"></div>JSON validator</div>
+    <div class="nav-section" style="margin-top:8px;">Utilities</div>
+    <div class="nav-item" onclick="nav('curl')"><div class="nav-dot"></div>cURL builder</div>
+    <div class="nav-item" onclick="nav('status')"><div class="nav-dot"></div>Status codes</div>
+    <div class="nav-item" onclick="nav('regex')"><div class="nav-dot"></div>Regex tester</div>
+    <div class="nav-section" style="margin-top:8px;">Reference</div>
+    <div class="nav-item" onclick="nav('library')"><div class="nav-dot"></div>Pattern library</div>
+    <div class="nav-item" onclick="nav('checklist')"><div class="nav-dot"></div>Test checklist</div>
+    <div class="nav-section" style="margin-top:8px;">About</div>
+    <div class="nav-item" onclick="nav('about')"><div class="nav-dot"></div>About</div>
+  </div>
+
+  <div id="main">
+
+    <!-- POSTMAN PARSER -->
+    <div class="panel active" id="panel-postman">
+      <div class="section-head">Postman parser</div>
+      <div class="field">
+        <div class="field-label">Paste request (JSON body / curl / raw)</div>
+        <textarea id="pm-input" rows="7" placeholder='{"method":"POST","url":"/api/users","body":{"name":"Jan","email":"jan@test.com","age":25}}'></textarea>
+      </div>
+      <div class="row">
+        <div class="field">
+          <div class="field-label">HTTP Method</div>
+          <select id="pm-method">
+            <option>POST</option><option>GET</option><option>PUT</option>
+            <option>PATCH</option><option>DELETE</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">Auth type</div>
+          <select id="pm-auth">
+            <option value="none">None</option>
+            <option value="bearer">Bearer token</option>
+            <option value="basic">Basic auth</option>
+            <option value="apikey">API key header</option>
+            <option value="oauth2">OAuth2</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">Focus</div>
+          <select id="pm-focus">
+            <option value="all">All cases</option>
+            <option value="negative">Negative only</option>
+            <option value="boundary">Boundary only</option>
+            <option value="auth">Auth only</option>
+            <option value="schema">Schema / contract</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:4px;">
+        <div class="field-label">Endpoint path (used in collection export)</div>
+        <input type="text" id="pm-endpoint" placeholder="/api/users" style="font-family:var(--mono);font-size:12px;height:32px;">
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="parsePostman()">Generate test cases</button>
+        <button class="btn small" onclick="clearOutput('pm-output')">clear</button>
+      </div>
+      <div class="output empty" id="pm-output" style="font-family:var(--mono);font-size:12px;line-height:1.7;">Results will appear here...</div>
+      <div id="pm-payload-wrap" style="display:none;flex-direction:column;gap:8px;margin-top:4px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="field-label" style="margin:0;" id="pm-payload-label">Generated payload</div>
+          <button class="btn small" onclick="copyPayload()">copy</button>
+          <button class="btn small" onclick="closePayload()">&#x2715;</button>
+        </div>
+        <div class="snippet-out" id="pm-payload-out" style="color:#aaddaa;min-height:40px;white-space:pre;overflow-x:auto;"></div>
+      </div>
+      <div id="pm-collection-wrap" style="display:none;flex-direction:column;gap:8px;margin-top:4px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="field-label" style="margin:0;">Postman collection</div>
+          <button class="btn small" onclick="copyCollection()">copy JSON</button>
+          <button class="btn primary" style="font-size:11px;padding:3px 12px;" onclick="downloadCollection()">download .json</button>
+          <button class="btn small" onclick="closeCollection()">&#x2715;</button>
+        </div>
+        <div style="font-size:11px;color:var(--text3);line-height:1.5;">Import into Postman: File &#8594; Import &#8594; drag the .json file (or paste the copied JSON)</div>
+        <div class="snippet-out" id="pm-collection-out" style="color:#aaddaa;min-height:60px;white-space:pre;overflow-x:auto;max-height:260px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <!-- TEST IDEAS -->
+    <div class="panel" id="panel-ideas">
+      <div class="section-head">Test ideas generator</div>
+      <div class="field">
+        <div class="field-label">Describe the integration</div>
+        <textarea id="ideas-input" rows="3" placeholder="e.g. Payment endpoint — charges card via Stripe, creates order in DB, sends email via SendGrid"></textarea>
+      </div>
+      <div class="row">
+        <div class="field">
+          <div class="field-label">Integration type</div>
+          <select id="ideas-type">
+            <option value="rest-db">REST → DB</option>
+            <option value="rest-third">REST → third-party</option>
+            <option value="rest-event">REST → event/queue</option>
+            <option value="auth-flow">Auth flow</option>
+            <option value="file">File/document</option>
+            <option value="multi">Multi-system</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">Risk level</div>
+          <select id="ideas-risk">
+            <option value="high">High (financial/critical)</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low (internal tooling)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Filter by category</div>
+        <div>
+          <span class="chip cat-neg active" onclick="toggleChip(this,'neg')">negative</span>
+          <span class="chip cat-bound active" onclick="toggleChip(this,'bound')">boundary</span>
+          <span class="chip cat-auth active" onclick="toggleChip(this,'auth')">auth</span>
+          <span class="chip cat-perf active" onclick="toggleChip(this,'perf')">performance</span>
+          <span class="chip active" onclick="toggleChip(this,'happy')">happy path</span>
+          <span class="chip active" onclick="toggleChip(this,'idempotency')">idempotency</span>
+          <span class="chip active" onclick="toggleChip(this,'concurrency')">concurrency</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="generateIdeas()">Generate ideas</button>
+        <button class="btn small" onclick="clearOutput('ideas-output')">clear</button>
+      </div>
+      <div class="output empty" id="ideas-output">Ideas will appear here...</div>
+    </div>
+
+    <!-- SQL VALIDATOR -->
+    <div class="panel" id="panel-sql">
+      <div class="section-head">SQL validation query generator</div>
+      <div class="field">
+        <div class="field-label">What should the API have done to the DB?</div>
+        <textarea id="sql-action" rows="3" placeholder="e.g. POST /orders created order for user_id=42 with status='pending', 2 order_items inserted"></textarea>
+      </div>
+      <div class="field">
+        <div class="field-label">Schema (table/column hints)</div>
+        <textarea id="sql-schema" rows="2" placeholder="orders(id,user_id,status,total,created_at), order_items(id,order_id,product_id,qty,price)"></textarea>
+      </div>
+      <div class="row">
+        <div class="field">
+          <div class="field-label">DB dialect</div>
+          <select id="sql-dialect">
+            <option value="pg">PostgreSQL</option>
+            <option value="oracle">Oracle / PL-SQL</option>
+            <option value="mysql">MySQL</option>
+            <option value="mssql">SQL Server</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">Check type</div>
+          <select id="sql-check">
+            <option value="all">Full suite</option>
+            <option value="existence">Existence only</option>
+            <option value="values">Value assertions</option>
+            <option value="negative">Negative (no duplicates etc.)</option>
+            <option value="relations">Relation integrity</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="generateSQL()">Generate queries</button>
+        <button class="btn small" onclick="clearOutput('sql-output')">clear</button>
+      </div>
+      <div class="snippet-out" id="sql-output" style="color:#aaddaa; min-height:60px;">-- queries will appear here</div>
+    </div>
+
+    <!-- PLAYWRIGHT SNIPPETS -->
+    <div class="panel" id="panel-snippets">
+      <div class="section-head">Playwright TypeScript snippet generator</div>
+      <div class="sub-tabs">
+        <div class="sub-tab active" onclick="subTab(this,'snip-builder')">Builder</div>
+        <div class="sub-tab" onclick="subTab(this,'snip-templates')">Templates</div>
+      </div>
+
+      <div class="sub-panel active" id="snip-builder">
+        <div style="display:flex;flex-direction:column;gap:12px;padding-top:8px;">
+          <div class="row">
+            <div class="field">
+              <div class="field-label">Pattern</div>
+              <select id="snip-pattern">
+                <option value="basic-post">Basic POST request</option>
+                <option value="auth-bearer">Auth — bearer token</option>
+                <option value="auth-login">Auth — login + use token</option>
+                <option value="neg-400">Negative — expect 400</option>
+                <option value="neg-401">Negative — expect 401</option>
+                <option value="neg-404">Negative — expect 404</option>
+                <option value="schema-val">Schema validation</option>
+                <option value="pagination">Pagination test</option>
+                <option value="idempotency">Idempotency (PUT/PATCH)</option>
+                <option value="create-verify">Create + DB verify stub</option>
+                <option value="rate-limit">Rate limiting</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-label">Base URL variable</div>
+              <input type="text" id="snip-url" placeholder="process.env.API_URL" value="process.env.API_URL">
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Endpoint path</div>
+            <input type="text" id="snip-path" placeholder="/api/users">
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" onclick="generateSnippet()">Generate snippet</button>
+            <button class="btn small" onclick="copySnippet()">copy</button>
+          </div>
+          <div class="snippet-out" id="snip-output">// snippet will appear here</div>
+        </div>
+      </div>
+
+      <div class="sub-panel" id="snip-templates">
+        <div style="display:flex;flex-direction:column;gap:10px;padding-top:8px;">
+          <div class="card" style="cursor:pointer;" onclick="loadTemplate('fixture')">
+            <div class="card-title">API fixture setup</div>
+            <div class="card-body">Base request fixture with auth header injection, base URL, and response helper.</div>
+          </div>
+          <div class="card" style="cursor:pointer;" onclick="loadTemplate('schema')">
+            <div class="card-title">Schema shape validator</div>
+            <div class="card-body">Utility to assert response object has required keys and correct types.</div>
+          </div>
+          <div class="card" style="cursor:pointer;" onclick="loadTemplate('sql-check')">
+            <div class="card-title">DB verification stub</div>
+            <div class="card-body">Playwright test with a pg/sql query step to verify DB state after API call.</div>
+          </div>
+          <div class="card" style="cursor:pointer;" onclick="loadTemplate('env')">
+            <div class="card-title">.env config template</div>
+            <div class="card-body">Standard .env for API integration tests with common variables.</div>
+          </div>
+          <div class="snippet-out" id="tmpl-output" style="margin-top:4px;">// click a template above</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PATTERN LIBRARY -->
+    <div class="panel" id="panel-library">
+      <div class="section-head">Integration testing pattern library</div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="lib-search" placeholder="search patterns..." oninput="filterLib()">
+      </div>
+      <div class="lib-grid" id="lib-grid"></div>
+      <div class="output empty" id="lib-detail" style="display:none;"></div>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div class="panel" id="panel-checklist">
+      <div class="section-head">Pre-test checklist</div>
+      <div class="row" style="align-items:flex-end;">
+        <div class="field">
+          <div class="field-label">Endpoint type</div>
+          <select id="cl-type" onchange="renderChecklist()">
+            <option value="crud-post">CRUD — POST (create)</option>
+            <option value="crud-get">CRUD — GET (read)</option>
+            <option value="crud-put">CRUD — PUT/PATCH (update)</option>
+            <option value="crud-del">CRUD — DELETE</option>
+            <option value="auth">Auth endpoint</option>
+            <option value="file-upload">File upload</option>
+            <option value="search">Search / filter / pagination</option>
+            <option value="webhook">Webhook receiver</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn small" onclick="resetChecklist()">reset</button>
+        </div>
+      </div>
+      <div id="checklist-body" style="display:flex;flex-direction:column;gap:6px;margin-top:4px;"></div>
+    </div>
+
+    <!-- JSON VALIDATOR -->
+    <div class="panel" id="panel-jsonval">
+      <div class="section-head">JSON validator</div>
+      <div class="field">
+        <div class="field-label">Paste JSON to validate</div>
+        <textarea id="jv-input" rows="10" placeholder='{"id":1,"name":"Jan","email":"jan@test.pl","createdAt":"2024-01-15T10:30:00Z"}'></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="validateJSON()">Validate</button>
+        <button class="btn small" onclick="formatJSON()">format</button>
+        <button class="btn small" onclick="minifyJSON()">minify</button>
+        <button class="btn small" onclick="copyJV()">copy</button>
+        <button class="btn small" onclick="clearJV()">clear</button>
+      </div>
+      <div id="jv-score-bar" style="display:none;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);">
+        <div id="jv-score-badge" style="font-size:11px;font-weight:500;padding:3px 10px;border-radius:2px;"></div>
+        <div id="jv-score-summary" style="font-size:11px;color:var(--text3);"></div>
+        <div id="jv-size-info" style="font-size:11px;color:var(--text3);margin-left:auto;"></div>
+      </div>
+      <div id="jv-findings" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;"></div>
+    </div>
+
+    <!-- CURL BUILDER -->
+    <div class="panel" id="panel-curl">
+      <div class="section-head">cURL builder</div>
+      <div class="row">
+        <div class="field" style="max-width:110px;">
+          <div class="field-label">Method</div>
+          <select id="curl-method">
+            <option>GET</option><option selected>POST</option><option>PUT</option>
+            <option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">URL</div>
+          <input type="text" id="curl-url" placeholder="https://api.example.com/users" style="height:32px;">
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Headers <span style="color:var(--text3);font-size:10px;">(one per line, format: Key: Value)</span></div>
+        <textarea id="curl-headers" rows="3" placeholder="Content-Type: application/json&#10;Authorization: Bearer {{token}}&#10;Accept: application/json"></textarea>
+      </div>
+      <div class="field">
+        <div class="field-label">Request body (JSON)</div>
+        <textarea id="curl-body" rows="5" placeholder='{"name":"Jan","email":"jan@test.pl","age":25}'></textarea>
+      </div>
+      <div class="row">
+        <div class="field">
+          <div class="field-label">Auth type</div>
+          <select id="curl-auth" onchange="curlAuthChanged()">
+            <option value="none">None (manual header)</option>
+            <option value="bearer">Bearer token</option>
+            <option value="basic">Basic auth</option>
+            <option value="apikey">API key header</option>
+          </select>
+        </div>
+        <div class="field" id="curl-auth-val-wrap">
+          <div class="field-label" id="curl-auth-val-label">Token / credentials</div>
+          <input type="text" id="curl-auth-val" placeholder="your_token_here" style="height:32px;">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <div class="field-label">Options</div>
+          <div style="display:flex;gap:12px;align-items:center;padding-top:4px;">
+            <label style="font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="curl-verbose" style="accent-color:var(--accent);"> -v verbose</label>
+            <label style="font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="curl-insecure"> -k insecure</label>
+            <label style="font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="curl-follow"> -L follow redirects</label>
+            <label style="font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px;"><input type="checkbox" id="curl-include"> -i include headers</label>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="buildCurl()">Build cURL</button>
+        <button class="btn small" onclick="clearCurl()">clear</button>
+      </div>
+      <div id="curl-output-wrap" style="display:none;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="field-label" style="margin:0;">cURL command</div>
+          <button class="btn small" onclick="copyCurl('curl-out')">copy</button>
+        </div>
+        <div class="snippet-out" id="curl-out" style="white-space:pre-wrap;word-break:break-all;color:#aaddaa;min-height:40px;"></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
+          <div class="field-label" style="margin:0;">Postman raw import format</div>
+          <button class="btn small" onclick="copyCurl('curl-postman-out')">copy</button>
+        </div>
+        <div class="snippet-out" id="curl-postman-out" style="white-space:pre-wrap;word-break:break-all;color:#aaddaa;min-height:40px;font-size:11px;"></div>
+      </div>
+    </div>
+
+    <!-- STATUS CODES -->
+    <div class="panel" id="panel-status">
+      <div class="section-head">HTTP status code reference</div>
+      <div class="row" style="align-items:flex-end;gap:10px;">
+        <div class="search-wrap" style="flex:1;">
+          <span class="search-icon">⌕</span>
+          <input type="text" id="status-search" placeholder="search code, name, or keyword..." oninput="filterStatus()">
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button class="btn small" onclick="filterStatusRange('')">all</button>
+          <button class="btn small" onclick="filterStatusRange('2')">2xx</button>
+          <button class="btn small" onclick="filterStatusRange('3')">3xx</button>
+          <button class="btn small" onclick="filterStatusRange('4')">4xx</button>
+          <button class="btn small" onclick="filterStatusRange('5')">5xx</button>
+        </div>
+      </div>
+      <div id="status-grid" style="display:flex;flex-direction:column;gap:4px;margin-top:8px;"></div>
+    </div>
+
+    <!-- REGEX TESTER -->
+    <div class="panel" id="panel-regex">
+      <div class="section-head">Regex tester</div>
+      <div class="field">
+        <div class="field-label">Pattern</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="color:var(--text3);font-size:16px;font-family:var(--mono);">/</span>
+          <input type="text" id="regex-pattern" placeholder="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$" style="flex:1;height:32px;" oninput="runRegex()">
+          <span style="color:var(--text3);font-size:16px;font-family:var(--mono);">/</span>
+          <label style="font-size:11px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" id="regex-flag-i" onchange="runRegex()" style="accent-color:var(--accent);"> i</label>
+          <label style="font-size:11px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" id="regex-flag-m" onchange="runRegex()" style="accent-color:var(--accent);"> m</label>
+          <label style="font-size:11px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;"><input type="checkbox" id="regex-flag-g" onchange="runRegex()" style="accent-color:var(--accent);" checked> g</label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Presets</div>
+        <div id="regex-presets" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+      </div>
+      <div class="field">
+        <div class="field-label">Test strings <span style="color:var(--text3);font-size:10px;">(one per line)</span></div>
+        <textarea id="regex-input" rows="8" placeholder="jan@test.pl&#10;not-an-email&#10;user@domain.com&#10;missing@tld" oninput="runRegex()"></textarea>
+      </div>
+      <div id="regex-results" style="display:flex;flex-direction:column;gap:3px;"></div>
+      <div id="regex-error" style="display:none;font-size:12px;color:var(--err);padding:6px 0;font-family:var(--mono);"></div>
+    </div>
+
+    <!-- ABOUT -->
+    <div class="panel" id="panel-about">
+      <div class="section-head">About</div>
+      <div class="card">
+        <div class="card-title">Integration Test Buddy v1.0</div>
+        <div class="card-body">
+Author: Radosław Wojciechowski
+
+Single HTML file. No server. No API calls. No telemetry.
+Open source — MIT license.
+
+Works offline. Open in any browser.
+All processing happens locally in your browser.
+Nothing leaves your machine.
+
+──────────────────────────────
+Tools included:
+  · Postman request parser → test case generator
+  · Test ideas generator (by integration type + risk)
+  · SQL validation query builder (PG, Oracle, MySQL, MSSQL)
+  · Playwright TypeScript snippet generator
+  · JSON validator
+  · Integration pattern library (25+ patterns)
+  · Per-endpoint test checklist
+
+──────────────────────────────
+Stack: vanilla HTML/CSS/JS
+No frameworks. No dependencies. No build step.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── Navigation ────────────────────────────────────────────────
+function nav(id) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+  if (id === 'library') renderLib();
+  if (id === 'checklist') renderChecklist();
+}
+
+function subTab(el, id) {
+  el.closest('.panel').querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+  el.closest('.panel').querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+function clearOutput(id) {
+  const el = document.getElementById(id);
+  el.textContent = 'Results will appear here...';
+  el.classList.add('empty');
+}
+
+function setOutput(id, text, mono) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.classList.remove('empty');
+  if (mono) el.style.fontFamily = 'var(--mono)';
+}
+
+function copyText(text) {
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch(e) {}
+  };
+  if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+// ─── Postman Parser ────────────────────────────────────────────
+var _lastOriginalBody = null;
+var _lastTcMutations = [];
+
+function parsePostman() {
+  const raw = document.getElementById('pm-input').value.trim();
+  const method = document.getElementById('pm-method').value;
+  const auth = document.getElementById('pm-auth').value;
+  const focus = document.getElementById('pm-focus').value;
+
+  if (!raw) { setOutput('pm-output', 'Paste a request body or JSON first.'); return; }
+
+  let fields = [];
+  let parsed = null;
+  let originalBody = null;
+  try {
+    parsed = JSON.parse(raw);
+    originalBody = parsed.body || parsed;
+    fields = extractFields(originalBody);
+  } catch(e) {
+    fields = extractFromText(raw);
+    originalBody = {};
+  }
+
+  _lastOriginalBody = originalBody;
+  _lastTcMutations = [];
+
+  const result = buildTestCasesHTML(fields, method, auth, focus, originalBody);
+  _lastTcMutations = result.mutations;
+  _lastMethod = method;
+  _lastAuth = auth;
+
+  const out = document.getElementById('pm-output');
+  if (result.mutations.length > 0) {
+    const genAllBtn = '<div id="pm-gen-all-bar" style="display:flex;align-items:center;gap:10px;padding:6px 0 10px;border-bottom:1px solid var(--border);margin-bottom:2px;">' +
+      '<button class="btn primary" style="font-size:11px;padding:4px 14px;" onclick="generateAllCollection()">generate all &#8250;</button>' +
+      '<span style="font-size:11px;color:var(--text3);">export full Postman collection (' + result.mutations.length + ' requests)</span>' +
+      '</div>';
+    out.innerHTML = genAllBtn + result.html;
+  } else {
+    out.innerHTML = '<span style="color:var(--text3);font-style:italic;">No test cases matched selected filters.</span>';
+  }
+  out.classList.remove('empty');
+  document.getElementById('pm-payload-wrap').style.display = 'none';
+  document.getElementById('pm-collection-wrap').style.display = 'none';
+}
+
+function generatePayload(idx) {
+  const mutation = _lastTcMutations[idx];
+  if (!mutation) return;
+  const wrap = document.getElementById('pm-payload-wrap');
+  const out = document.getElementById('pm-payload-out');
+  const label = document.getElementById('pm-payload-label');
+  if (mutation.type === 'header') {
+    out.textContent = mutation.note;
+    out.style.color = '#ffb347';
+  } else {
+    out.textContent = JSON.stringify(mutation.body, null, 2);
+    out.style.color = '#aaddaa';
+  }
+  label.textContent = '[TC-' + String(idx + 1).padStart(3,'0') + '] ' + mutation.tcName;
+  wrap.style.display = 'flex';
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function copyPayload() {
+  const text = document.getElementById('pm-payload-out').textContent;
+  const orig = event.currentTarget.textContent;
+  copyText(text);
+  event.currentTarget.textContent = 'copied!';
+  setTimeout(() => { event.currentTarget && (event.currentTarget.textContent = orig); }, 1200);
+}
+
+var _lastMethod = 'POST';
+var _lastAuth = 'none';
+var _lastCollectionJson = '';
+
+function generateAllCollection() {
+  if (!_lastTcMutations || _lastTcMutations.length === 0) return;
+
+  const endpoint = (document.getElementById('pm-endpoint').value.trim() || '/api/endpoint').replace(/^\/?/, '/');
+  const method = _lastMethod;
+  const auth = _lastAuth;
+  const colName = 'ITB — ' + method + ' ' + endpoint;
+
+  // Group mutations by section using stored _section property on each mutation
+  var sections = {};
+  var sectionOrder = [];
+  _lastTcMutations.forEach(function(mut, i) {
+    var sName = mut._section || 'Test Cases';
+    if (!sections[sName]) { sections[sName] = []; sectionOrder.push(sName); }
+    sections[sName].push(i);
+  });
+
+  // Build Postman Collection v2.1
+  var collection = {
+    info: {
+      name: colName,
+      description: 'Generated by Integration Test Buddy\nEndpoint: ' + method + ' {{baseUrl}}' + endpoint + '\nTotal requests: ' + _lastTcMutations.length,
+      schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'
+    },
+    variable: [
+      { key: 'baseUrl', value: 'http://localhost:3000', type: 'string', description: 'Set your API base URL here' }
+    ],
+    item: []
+  };
+
+  // Auth header template
+  function authHeader() {
+    if (auth === 'bearer') return [{ key: 'Authorization', value: 'Bearer {{authToken}}', type: 'text' }];
+    if (auth === 'basic') return [{ key: 'Authorization', value: 'Basic {{basicCredentials}}', type: 'text' }];
+    if (auth === 'apikey') return [{ key: 'X-Api-Key', value: '{{apiKey}}', type: 'text' }];
+    return [];
+  }
+
+  var tcCounter = 1;
+
+  sectionOrder.forEach(function(sectionName) {
+    var indices = sections[sectionName];
+    if (!indices || indices.length === 0) return;
+
+    var folder = { name: sectionName, item: [] };
+
+    indices.forEach(function(tcIdx) {
+      var mut = _lastTcMutations[tcIdx];
+      if (!mut) return;
+
+      var tcNum = '[TC-' + String(tcCounter++).padStart(3, '0') + ']';
+      var expectedStatus = guessExpectedStatus(mut.tcName, method);
+
+      var req = {
+        name: tcNum + ' ' + mut.tcName,
+        request: {
+          method: method,
+          header: [
+            { key: 'Content-Type', value: 'application/json', type: 'text' }
+          ].concat(authHeader()),
+          url: {
+            raw: '{{baseUrl}}' + endpoint,
+            host: ['{{baseUrl}}'],
+            path: endpoint.replace(/^\//, '').split('/')
+          },
+          description: 'Expected status: ' + expectedStatus + (mut.type === 'header' ? '\n\nNote: ' + mut.note : '')
+        },
+        event: [{
+          listen: 'test',
+          script: {
+            type: 'text/javascript',
+            exec: buildTestScript(tcNum, mut.tcName, expectedStatus)
+          }
+        }]
+      };
+
+      // Body
+      if (mut.type === 'body') {
+        req.request.body = {
+          mode: 'raw',
+          raw: JSON.stringify(mut.body, null, 2),
+          options: { raw: { language: 'json' } }
+        };
+      } else if (mut.type === 'header') {
+        // Header mutation: keep original body, add description note
+        if (_lastOriginalBody && Object.keys(_lastOriginalBody).length > 0) {
+          req.request.body = {
+            mode: 'raw',
+            raw: JSON.stringify(_lastOriginalBody, null, 2),
+            options: { raw: { language: 'json' } }
+          };
+        }
+        // Adjust headers for specific cases
+        var lname = mut.tcName.toLowerCase();
+        if (lname.includes('missing auth') || lname.includes('no auth')) {
+          req.request.header = req.request.header.filter(function(h) { return h.key !== 'Authorization'; });
+        } else if (lname.includes('wrong content')) {
+          req.request.header = req.request.header.map(function(h) {
+            return h.key === 'Content-Type' ? { key:'Content-Type', value:'text/plain', type:'text' } : h;
+          });
+        } else if (lname.includes('invalid token') || lname.includes('expired token')) {
+          req.request.header = req.request.header.map(function(h) {
+            return h.key === 'Authorization' ? { key:'Authorization', value:'Bearer invalidtoken_test_abc123', type:'text' } : h;
+          });
+        }
+      }
+
+      folder.item.push(req);
+    });
+
+    collection.item.push(folder);
+  });
+
+  _lastCollectionJson = JSON.stringify(collection, null, 2);
+
+  var wrap = document.getElementById('pm-collection-wrap');
+  var outEl = document.getElementById('pm-collection-out');
+  outEl.textContent = _lastCollectionJson;
+  wrap.style.display = 'flex';
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function guessExpectedStatus(tcName, method) {
+  var n = (tcName || '').toLowerCase();
+  if (n.includes('401') || n.includes('missing auth') || n.includes('invalid token') || n.includes('expired token')) return 401;
+  if (n.includes('403') || n.includes('another user') || n.includes('forbidden')) return 403;
+  if (n.includes('404') || n.includes('non-existent') || n.includes('not found')) return 404;
+  if (n.includes('409') || n.includes('duplicate') || n.includes('conflict')) return 409;
+  if (n.includes('413') || n.includes('too large')) return 413;
+  if (n.includes('415') || n.includes('content-type') || n.includes('wrong content')) return 415;
+  if (n.includes('429') || n.includes('rate limit')) return 429;
+  if (n.includes('400') || n.includes('missing') || n.includes('null') || n.includes('invalid')
+      || n.includes('empty') || n.includes('wrong type') || n.includes('negative value')
+      || n.includes('whitespace') || n.includes('xss') || n.includes('sql injection')
+      || n.includes('boundary') || n.includes('no fields')) return 400;
+  if (n.includes('valid request') || n.includes('nominal') || n.includes('schema')
+      || n.includes('response') || n.includes('content-type response')) {
+    if (method === 'POST') return 201;
+    if (method === 'DELETE') return 204;
+    return 200;
+  }
+  return 400;
+}
+
+function buildTestScript(tcNum, tcName, expectedStatus) {
+  var safeName = (tcName || '').replace(/'/g, "\'");
+  return [
+    'pm.test("' + tcNum + ' ' + safeName + ' — status ' + expectedStatus + '", function() {',
+    '    pm.response.to.have.status(' + expectedStatus + ');',
+    '});',
+    '',
+    'pm.test("Response has Content-Type application/json", function() {',
+    '    pm.expect(pm.response.headers.get("Content-Type")).to.include("application/json");',
+    '});',
+    (expectedStatus >= 400 ? [
+      '',
+      'if (pm.response.code >= 400) {',
+      '    pm.test("Error response has message field", function() {',
+      '        var json = pm.response.json();',
+      '        pm.expect(json).to.have.property("message");',
+      '    });',
+      '}'
+    ].join('\n') : '')
+  ].join('\n');
+}
+
+function copyCollection() {
+  copyText(_lastCollectionJson);
+  var btn = event.currentTarget;
+  var orig = btn.textContent;
+  btn.textContent = 'copied!';
+  setTimeout(function() { btn.textContent = orig; }, 1200);
+}
+
+function downloadCollection() {
+  var endpoint = (document.getElementById('pm-endpoint').value.trim() || 'collection').replace(/[^a-zA-Z0-9_-]/g, '_');
+  var filename = 'itb_' + endpoint + '.json';
+  var blob = new Blob([_lastCollectionJson], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+function closeCollection() {
+  document.getElementById('pm-collection-wrap').style.display = 'none';
+}
+
+function closePayload() {
+  document.getElementById('pm-payload-wrap').style.display = 'none';
+}
+
+function deepClone(obj) {
+  try { return JSON.parse(JSON.stringify(obj)); } catch(e) { return {}; }
+}
+
+function setNestedKey(obj, path, value) {
+  const parts = path.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+    cur = cur[parts[i]];
+  }
+  cur[parts[parts.length - 1]] = value;
+}
+
+function deleteNestedKey(obj, path) {
+  const parts = path.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (!cur || cur[parts[i]] === undefined) return;
+    cur = cur[parts[i]];
+  }
+  delete cur[parts[parts.length - 1]];
+}
+
+function makeMutation(tcName, originalBody, type, opts) {
+  if (type === 'header') return { type: 'header', tcName, note: opts.note };
+  const body = deepClone(originalBody || {});
+  if (opts.action === 'delete') deleteNestedKey(body, opts.field);
+  else if (opts.action === 'set') setNestedKey(body, opts.field, opts.value);
+  else if (opts.action === 'empty') return { type: 'body', tcName, body: {} };
+  else if (opts.action === 'replace') return { type: 'body', tcName, body: opts.body };
+  return { type: 'body', tcName, body };
+}
+
+function extractFields(obj, prefix) {
+  let fields = [];
+  if (!obj || typeof obj !== 'object') return fields;
+  for (const [k, v] of Object.entries(obj)) {
+    const name = prefix ? prefix + '.' + k : k;
+    const type = Array.isArray(v) ? 'array' : typeof v;
+    fields.push({ name, type, value: v, required: true });
+    if (type === 'object' && v !== null) {
+      fields = fields.concat(extractFields(v, name));
+    }
+  }
+  return fields;
+}
+
+function extractFromText(text) {
+  const fields = [];
+  const pairs = text.match(/"([^"]+)"\s*[:=]\s*("([^"]*)"|[\w@.\-+]+)/g) || [];
+  pairs.forEach(p => {
+    const m = p.match(/"([^"]+)"/);
+    if (m) fields.push({ name: m[1], type: 'string', value: '', required: true });
+  });
+  return fields;
+}
+
+function buildTestCasesHTML(fields, method, auth, focus, originalBody) {
+  const mutations = [];
+  const htmlParts = [];
+
+  var _currentSectionName = 'General';
+  const addTC = (name, inputDesc, expectedDesc, mutation) => {
+    const idx = mutations.length;
+    mutation._section = _currentSectionName;
+    mutations.push(mutation);
+    const canGenerate = mutation.type === 'body' || mutation.type === 'header';
+    const btnHtml = canGenerate
+      ? '<button class="tc-gen-btn" onclick="generatePayload(' + idx + ')">generate &#8250;</button>'
+      : '';
+    htmlParts.push(
+      '<div class="tc-block">' +
+      '<div class="tc-header">' +
+      '<span class="tc-num">[TC-' + String(idx + 1).padStart(3,'0') + ']</span> ' +
+      '<span class="tc-name">' + escHtml(name) + '</span>' +
+      btnHtml +
+      '</div>' +
+      '<div class="tc-row"><span class="tc-lbl">Input</span><span class="tc-val">' + escHtml(inputDesc) + '</span></div>' +
+      '<div class="tc-row"><span class="tc-lbl">Expected</span><span class="tc-val">' + escHtml(expectedDesc) + '</span></div>' +
+      '</div>'
+    );
+  };
+
+  const section = (title, cat, buildFn) => {
+    if (focus !== 'all' && focus !== cat) return;
+    _currentSectionName = title;
+    const before = mutations.length;
+    buildFn();
+    if (mutations.length === before) return;
+    htmlParts.splice(
+      htmlParts.length - (mutations.length - before),
+      0,
+      '<div class="tc-section">' + escHtml(title) + '</div>'
+    );
+  };
+
+  // ── Happy path ──
+  if (focus === 'all') {
+    _currentSectionName = 'HAPPY PATH';
+    const statusMap = { POST:'201 Created', GET:'200 OK', DELETE:'204 No Content', PUT:'200 OK', PATCH:'200 OK' };
+    htmlParts.push('<div class="tc-section">HAPPY PATH</div>');
+    addTC(
+      'Valid request — nominal data',
+      'All fields valid, correct types',
+      (statusMap[method] || '200 OK') + ', response body matches schema',
+      makeMutation('Valid request — nominal data', originalBody, 'body', { action: 'none' })
+    );
+  }
+
+  // ── Auth / Security ──
+  section('AUTH / SECURITY', 'auth', () => {
+    if (auth !== 'none') {
+      addTC('Missing auth header', 'Request without Authorization header', '401 Unauthorized',
+        makeMutation('Missing auth header', originalBody, 'header', { note: 'Remove the Authorization header from your Postman request.\nBody stays the same — this tests the missing auth, not the payload.' }));
+      addTC('Invalid token', 'Authorization: Bearer invalidtoken123', '401 Unauthorized',
+        makeMutation('Invalid token', originalBody, 'header', { note: 'Authorization: Bearer invalidtoken123abc\n\nSet this as the Authorization header in Postman.\nBody can be any valid payload.' }));
+      addTC('Expired token', 'Authorization header with expired JWT', '401 Unauthorized',
+        makeMutation('Expired token', originalBody, 'header', { note: 'Use a real JWT token that has already expired.\nYou can decode a valid token at jwt.io and use one past its exp claim.' }));
+      if (auth === 'bearer') {
+        addTC('Token for another user', 'Valid token but different user / insufficient role', '403 Forbidden',
+          makeMutation('Token for another user', originalBody, 'header', { note: 'Use a valid token for a different user account (lower role/different owner).\nCheck that the API returns 403, not 200.' }));
+      }
+    }
+    addTC('SQL injection in string field', "field value: ' OR 1=1--", '400 Bad Request or sanitised response',
+      makeMutation('SQL injection', originalBody, 'body', { action: 'set', field: fields.find(f=>f.type==='string')?.name || 'name', value: "' OR 1=1--" }));
+    addTC('XSS payload in string field', 'field value: script-tag with alert()', '400 or output sanitised',
+      makeMutation('XSS payload', originalBody, 'body', { action: 'set', field: fields.find(f=>f.type==='string')?.name || 'name', value: '<script>alert(1)<\/script>' }));
+  });
+
+  // ── Negative ──
+  section('NEGATIVE CASES', 'negative', () => {
+    addTC('Empty request body', 'Send {}', '400 Bad Request with validation error message',
+      makeMutation('Empty body', originalBody, 'body', { action: 'empty' }));
+    addTC('Completely missing body', 'No Content-Type header, no body', '400 or 415 Unsupported Media Type',
+      makeMutation('Missing body', originalBody, 'header', { note: 'In Postman: set Body to none and remove the Content-Type header.\nSend the request with no body at all.' }));
+    addTC('Wrong Content-Type', 'Content-Type: text/plain with valid JSON body', '400 or 415',
+      makeMutation('Wrong Content-Type', originalBody, 'header', { note: 'Change Content-Type header to: text/plain\nKeep the same JSON body — this tests how the API handles wrong content type.' }));
+    if (method === 'GET' || method === 'DELETE') {
+      addTC('Non-existent resource ID', 'ID that does not exist in DB', '404 Not Found',
+        makeMutation('Non-existent ID', originalBody, 'header', { note: 'Change the URL path ID to a value that does not exist.\nExample: /api/resource/99999999' }));
+    }
+    if (method === 'POST') {
+      addTC('Duplicate resource', 'Send same unique-field request twice', '409 Conflict',
+        makeMutation('Duplicate resource', originalBody, 'body', { action: 'none' }));
+    }
+    fields.filter(f => f.type === 'string').forEach(f => {
+      addTC('Missing required field: ' + f.name, 'Omit ' + f.name + ' from body', '400, field-level error message',
+        makeMutation('Missing: ' + f.name, originalBody, 'body', { action: 'delete', field: f.name }));
+      addTC('Null value: ' + f.name, '"' + f.name + '": null', '400 Bad Request',
+        makeMutation('Null: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: null }));
+    });
+    fields.filter(f => f.type === 'number').forEach(f => {
+      addTC('Wrong type: ' + f.name, '"' + f.name + '": "notanumber"', '400 Bad Request',
+        makeMutation('Wrong type: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: 'notanumber' }));
+    });
+  });
+
+  // ── Boundary ──
+  section('BOUNDARY / EDGE CASES', 'boundary', () => {
+    fields.filter(f => f.type === 'string').forEach(f => {
+      addTC('Empty string: ' + f.name, '"' + f.name + '": ""', '400 or per business rule',
+        makeMutation('Empty string: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: '' }));
+      addTC('Max length: ' + f.name, '"' + f.name + '": string of 255 chars', '400 if too long, 200 if accepted',
+        makeMutation('Max length: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: 'a'.repeat(255) }));
+      addTC('Unicode / special chars: ' + f.name, '"' + f.name + '": "Zażółć gęślą jaźń"', '200 stored correctly, or 400',
+        makeMutation('Unicode: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: 'Zażółć gęślą jaźń 🔥' }));
+      addTC('Whitespace only: ' + f.name, '"' + f.name + '": "   "', '400 Bad Request',
+        makeMutation('Whitespace: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: '   ' }));
+    });
+    fields.filter(f => f.type === 'number').forEach(f => {
+      addTC('Zero value: ' + f.name, '"' + f.name + '": 0', 'Depends on business rule',
+        makeMutation('Zero: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: 0 }));
+      addTC('Negative value: ' + f.name, '"' + f.name + '": -1', '400 if not allowed',
+        makeMutation('Negative: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: -1 }));
+      addTC('Very large number: ' + f.name, '"' + f.name + '": 999999999999', '400 or overflow handled',
+        makeMutation('Large number: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: 999999999999 }));
+    });
+    fields.filter(f => f.name.toLowerCase().includes('email')).forEach(f => {
+      addTC('Invalid email: ' + f.name, '"' + f.name + '": "notanemail"', '400 Bad Request',
+        makeMutation('Invalid email: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: 'notanemail' }));
+      addTC('Email without TLD: ' + f.name, '"' + f.name + '": "user@domain"', '400 Bad Request',
+        makeMutation('Email no TLD: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: 'user@domain' }));
+    });
+    fields.filter(f => f.name.toLowerCase().includes('date')).forEach(f => {
+      addTC('Invalid date: ' + f.name, '"' + f.name + '": "2024-13-45"', '400 Bad Request',
+        makeMutation('Invalid date: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: '2024-13-45' }));
+      addTC('Past date: ' + f.name, '"' + f.name + '": "1900-01-01"', 'Depends on business rule',
+        makeMutation('Past date: ' + f.name, originalBody, 'body', { action: 'set', field: f.name, value: '1900-01-01' }));
+    });
+    if (method === 'GET') {
+      addTC('Large page size', '?limit=10000', '400 or capped at max limit',
+        makeMutation('Large page size', originalBody, 'header', { note: 'Add query param to URL: ?limit=10000\nExample: GET /api/resource?limit=10000' }));
+      addTC('Negative offset', '?offset=-1', '400 Bad Request',
+        makeMutation('Negative offset', originalBody, 'header', { note: 'Add query param to URL: ?offset=-1\nExample: GET /api/resource?offset=-1' }));
+    }
+    if (fields.length === 0) {
+      addTC('No fields detected — check body manually', 'Paste a JSON body to get field-level cases', 'N/A',
+        makeMutation('No fields', originalBody, 'body', { action: 'empty' }));
+    }
+  });
+
+  // ── Schema ──
+  section('SCHEMA / CONTRACT', 'schema', () => {
+    addTC('Response has required fields', 'Valid request', 'All expected keys present in response body',
+      makeMutation('Schema check', originalBody, 'body', { action: 'none' }));
+    addTC('Response field types correct', 'Valid request', 'id is number/string, dates are ISO8601, booleans not 0/1',
+      makeMutation('Field types', originalBody, 'body', { action: 'none' }));
+    addTC('Consistent error envelope', 'Any invalid request', 'Error body always has {code, message} or similar',
+      makeMutation('Error envelope', originalBody, 'body', { action: 'empty' }));
+    addTC('Content-Type response header', 'Any request', 'Response Content-Type: application/json',
+      makeMutation('Content-Type', originalBody, 'body', { action: 'none' }));
+  });
+
+  return { html: htmlParts.join('\n'), mutations };
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function buildTestCases(fields, method, auth, focus, parsed) {
+  const sections = [];
+
+  const section = (title, cat, buildFn) => {
+    if (focus !== 'all' && focus !== cat) return;
+    const items = [];
+    const add = (name, input, expected) => {
+      items.push({ name, input, expected });
+    };
+    buildFn(add, method, auth, fields);
+    if (items.length === 0) return;
+    const bar = '─'.repeat(Math.max(0, 47 - title.length));
+    sections.push('── ' + title + ' ' + bar);
+    sections.push('');
+    items.forEach(item => {
+      sections.push('[TC-000] ' + item.name);
+      sections.push('  Input    : ' + item.input);
+      sections.push('  Expected : ' + item.expected);
+      sections.push('');
+    });
+  };
+
+  // Happy path — always shown when focus=all
+  if (focus === 'all') {
+    const statusMap = { POST: '201 Created', GET: '200 OK', DELETE: '204 No Content', PUT: '200 OK', PATCH: '200 OK' };
+    sections.push('── HAPPY PATH ─────────────────────────────────');
+    sections.push('');
+    sections.push('[TC-000] Valid request — nominal data');
+    sections.push('  Input    : All fields valid, correct types');
+    sections.push('  Expected : ' + (statusMap[method] || '200 OK') + ', response body matches schema');
+    sections.push('');
+  }
+
+  section('AUTH / SECURITY', 'auth', (add) => {
+    if (auth !== 'none') {
+      add('Missing auth header', 'Request without Authorization header', '401 Unauthorized');
+      add('Invalid token', 'Authorization: Bearer invalidtoken123', '401 Unauthorized');
+      add('Expired token', 'Authorization header with expired JWT', '401 Unauthorized');
+      if (auth === 'bearer') add('Token for another user', 'Valid token but different user / insufficient role', '403 Forbidden');
+    }
+    add('SQL injection in string field', "field value: ' OR 1=1--", '400 Bad Request or sanitised response');
+    add('XSS payload in string field', 'field value: script-tag with alert()', '400 or output sanitised, not reflected');
+  });
+
+  section('NEGATIVE CASES', 'negative', (add, method, auth, fields) => {
+    add('Empty request body', 'Send {}', '400 Bad Request with validation error message');
+    add('Completely missing body', 'No Content-Type header, no body', '400 or 415 Unsupported Media Type');
+    add('Wrong Content-Type', 'Content-Type: text/plain with valid JSON body', '400 or 415');
+    if (method === 'GET' || method === 'DELETE') {
+      add('Non-existent resource ID', 'ID that does not exist in DB', '404 Not Found');
+    }
+    if (method === 'POST') {
+      add('Duplicate resource', 'Send same unique-field request twice', '409 Conflict');
+    }
+    fields.filter(f => f.type === 'string').forEach(f => {
+      add('Missing required field: ' + f.name, 'Omit ' + f.name + ' from body', '400, field-level error message');
+      add('Null value: ' + f.name, '"' + f.name + '": null', '400 Bad Request');
+    });
+    fields.filter(f => f.type === 'number').forEach(f => {
+      add('Wrong type: ' + f.name, '"' + f.name + '": "notanumber"', '400 Bad Request');
+    });
+  });
+
+  section('BOUNDARY / EDGE CASES', 'boundary', (add, method, auth, fields) => {
+    fields.filter(f => f.type === 'string').forEach(f => {
+      add('Empty string: ' + f.name, '"' + f.name + '": ""', '400 or per business rule');
+      add('Max length: ' + f.name, '"' + f.name + '": string of 255 or 1000 chars', '400 if too long, 200 if accepted');
+      add('Unicode / special chars: ' + f.name, '"' + f.name + '": "Zażółć gęślą jaźń"', '200 stored correctly, or 400');
+      add('Whitespace only: ' + f.name, '"' + f.name + '": "   "', '400 Bad Request');
+    });
+    fields.filter(f => f.type === 'number').forEach(f => {
+      add('Zero value: ' + f.name, '"' + f.name + '": 0', 'Depends on business rule');
+      add('Negative value: ' + f.name, '"' + f.name + '": -1', '400 if not allowed');
+      add('Very large number: ' + f.name, '"' + f.name + '": 999999999999', '400 or overflow handled');
+    });
+    fields.filter(f => f.name.toLowerCase().includes('email')).forEach(f => {
+      add('Invalid email: ' + f.name, '"' + f.name + '": "notanemail"', '400 Bad Request');
+      add('Email without TLD: ' + f.name, '"' + f.name + '": "user@domain"', '400 Bad Request');
+    });
+    fields.filter(f => f.name.toLowerCase().includes('date')).forEach(f => {
+      add('Invalid date: ' + f.name, '"' + f.name + '": "2024-13-45"', '400 Bad Request');
+      add('Past date: ' + f.name, '"' + f.name + '": "1900-01-01"', 'Depends on business rule');
+    });
+    if (method === 'GET') {
+      add('Large page size', '?limit=10000', '400 or capped at max limit');
+      add('Negative offset', '?offset=-1', '400 Bad Request');
+    }
+    if (fields.length === 0) {
+      add('No fields detected — generic boundary', 'Send extreme values in any numeric/string params', 'Validate min/max per field spec');
+    }
+  });
+
+  section('SCHEMA / CONTRACT', 'schema', (add) => {
+    add('Response has required fields', 'Valid request', 'All expected keys present in response body');
+    add('Response field types correct', 'Valid request', 'id is number/string, dates are ISO8601, booleans not 0/1');
+    add('Consistent error envelope', 'Any invalid request', 'Error body always has {code, message} or similar consistent shape');
+    add('Content-Type response header', 'Any request', 'Response Content-Type: application/json');
+  });
+
+  if (sections.length === 0) return 'No test cases matched selected filters.';
+
+  // Number all TC lines sequentially
+  let counter = 1;
+  return sections.map(line => {
+    if (line.startsWith('[TC-')) {
+      const rest = line.replace(/^\[TC-\d+\]/, '');
+      return '[TC-' + String(counter++).padStart(3, '0') + ']' + rest;
+    }
+    return line;
+  }).join('\n');
+}
+
+// ─── Test Ideas ────────────────────────────────────────────────
+var activeChips = new Set(['neg','bound','auth','perf','happy','idempotency','concurrency']);
+
+function toggleChip(el, key) {
+  if (activeChips.has(key)) { activeChips.delete(key); el.classList.remove('active'); }
+  else { activeChips.add(key); el.classList.add('active'); }
+}
+
+function generateIdeas() {
+  const desc = document.getElementById('ideas-input').value.trim();
+  const type = document.getElementById('ideas-type').value;
+  const risk = document.getElementById('ideas-risk').value;
+  if (!desc) { setOutput('ideas-output', 'Describe the integration first.'); return; }
+
+  const ideas = buildIdeas(desc, type, risk);
+  setOutput('ideas-output', ideas);
+}
+
+function buildIdeas(desc, type, risk) {
+  const lines = [];
+  let idx = 1;
+  const add = (cat, name, detail) => {
+    lines.push(`[${cat}] ${name}`);
+    if (detail) lines.push(`  → ${detail}`);
+    lines.push('');
+  };
+
+  if (activeChips.has('happy')) {
+    lines.push('── HAPPY PATH ──────────────────────────────────'); lines.push('');
+    add('HAPPY', 'Nominal end-to-end flow', `${desc} — all systems available, valid data`);
+    add('HAPPY', 'Verify response data matches DB state', 'Response body fields == what was persisted');
+    if (type === 'rest-third') add('HAPPY', 'Third-party callback / confirmation received', 'Webhook or polling confirms external action');
+  }
+  if (activeChips.has('neg')) {
+    lines.push('── NEGATIVE ────────────────────────────────────'); lines.push('');
+    add('NEG', 'External service unavailable (500/timeout)', 'Does system degrade gracefully? Retry? Rollback?');
+    add('NEG', 'External service returns unexpected response', 'Malformed JSON, wrong status code, empty body');
+    add('NEG', 'DB write fails after external call succeeds', 'Partial failure — is external action rolled back?');
+    if (type === 'rest-event') add('NEG', 'Message queue full / consumer down', 'Is message persisted? Dead letter queue used?');
+    if (risk === 'high') {
+      add('NEG', 'Double-charge / double-execution prevention', 'Retry of failed request must not re-execute side effects');
+      add('NEG', 'Partial data corruption on failure', 'Consistency check after failed mid-transaction');
+    }
+  }
+  if (activeChips.has('auth')) {
+    lines.push('── AUTH / PERMISSIONS ──────────────────────────'); lines.push('');
+    add('AUTH', 'User can only access own resources', 'User A cannot read/modify User B data');
+    add('AUTH', 'Role-based access', 'Non-admin cannot call admin endpoints');
+    add('AUTH', 'Token expiry during long operation', 'If operation takes time, token expires mid-flight');
+    if (type === 'rest-third') add('AUTH', 'Third-party API key rotation', 'Old key rejected, new key works');
+  }
+  if (activeChips.has('bound')) {
+    lines.push('── BOUNDARY / EDGE ─────────────────────────────'); lines.push('');
+    add('BOUND', 'Empty collection response', 'GET returns 200 with [] not 404');
+    add('BOUND', 'Max items in a single request', 'Bulk operations — what is the limit?');
+    add('BOUND', 'Concurrent same-resource modification', 'Two requests modify same record simultaneously');
+    add('BOUND', 'Large payload', 'Body near or over max size limit');
+  }
+  if (activeChips.has('idempotency')) {
+    lines.push('── IDEMPOTENCY ──────────────────────────────────'); lines.push('');
+    add('IDMP', 'Identical POST sent twice', 'First: 201, second: 409 or same 201 with same ID?');
+    add('IDMP', 'PUT with same data repeated', 'State unchanged, 200 returned both times');
+    add('IDMP', 'DELETE already deleted resource', '404 on second call — not 500');
+    if (type === 'rest-event') add('IDMP', 'Duplicate message delivered to consumer', 'Deduplication key prevents double-processing');
+  }
+  if (activeChips.has('concurrency')) {
+    lines.push('── CONCURRENCY ──────────────────────────────────'); lines.push('');
+    add('CONC', 'Race condition on resource creation', '2 parallel POSTs with same unique key');
+    add('CONC', 'Optimistic lock conflict', 'Two users update same record, second should get 409');
+    add('CONC', 'Inventory/quota depletion', 'Multiple requests consuming last available slot');
+  }
+  if (activeChips.has('perf')) {
+    lines.push('── PERFORMANCE HINTS ───────────────────────────'); lines.push('');
+    add('PERF', 'Response time SLA', `Under load, ${desc} should respond < Nms`);
+    add('PERF', 'N+1 query risk', 'Collection endpoint — check DB query count per request');
+    add('PERF', 'Caching behaviour', 'GET after POST — is stale cache a risk?');
+    if (risk === 'high') add('PERF', 'Circuit breaker / timeout behaviour', 'Under third-party slowdown, does circuit open?');
+  }
+
+  return lines.join('\n') || 'Select at least one category filter.';
+}
+
+// ─── SQL Generator ────────────────────────────────────────────
+function generateSQL() {
+  const action = document.getElementById('sql-action').value.trim();
+  const schema = document.getElementById('sql-schema').value.trim();
+  const dialect = document.getElementById('sql-dialect').value;
+  const check = document.getElementById('sql-check').value;
+  if (!action) { document.getElementById('sql-output').textContent = '-- describe the API action first'; return; }
+
+  const sql = buildSQL(action, schema, dialect, check);
+  document.getElementById('sql-output').textContent = sql;
+}
+
+function buildSQL(action, schema, dialect, check) {
+  const q = [];
+  const tables = parseSchema(schema);
+  const mainTable = tables[0] || { name: 'your_table', cols: ['id','created_at'] };
+  const isOracle = dialect === 'oracle';
+  const limit1 = isOracle ? 'ROWNUM = 1' : 'LIMIT 1';
+  const now = isOracle ? "SYSDATE - INTERVAL '5' MINUTE" : "NOW() - INTERVAL '5 minutes'";
+  const paramUser = ':user_id';
+
+  q.push(`-- ================================================`);
+  q.push(`-- Validation queries for:`);
+  q.push(`-- ${action}`);
+  q.push(`-- Dialect: ${dialect.toUpperCase()}`);
+  q.push(`-- Generated by Integration Test Buddy`);
+  q.push(`-- ================================================`);
+  q.push('');
+
+  if (check === 'all' || check === 'existence') {
+    q.push(`-- [1] Record was created`);
+    q.push(`SELECT COUNT(*) AS record_count`);
+    q.push(`FROM ${mainTable.name}`);
+    q.push(`WHERE created_at >= ${now};`);
+    q.push('');
+  }
+
+  if (check === 'all' || check === 'values') {
+    q.push(`-- [2] Check status / key field value`);
+    q.push(`SELECT ${mainTable.cols.join(', ')}`);
+    q.push(`FROM ${mainTable.name}`);
+    q.push(`WHERE id = :expected_id;`);
+    q.push('');
+    if (mainTable.cols.some(c => c.includes('status'))) {
+      q.push(`-- [3] Assert status column`);
+      q.push(`SELECT id, status`);
+      q.push(`FROM ${mainTable.name}`);
+      q.push(`WHERE id = :expected_id`);
+      q.push(`  AND status = :expected_status;`);
+      q.push('');
+    }
+  }
+
+  if (check === 'all' || check === 'negative') {
+    q.push(`-- [${check==='all'?4:1}] No duplicate records`);
+    q.push(`SELECT COUNT(*) AS duplicate_count`);
+    q.push(`FROM ${mainTable.name}`);
+    q.push(`WHERE created_at >= ${now}`);
+    if (mainTable.cols.includes('user_id')) q.push(`  AND user_id = ${paramUser}`);
+    q.push(`HAVING COUNT(*) > 1;`);
+    q.push('');
+    q.push(`-- [${check==='all'?5:2}] No orphaned records (audit)`);
+    q.push(`SELECT id FROM ${mainTable.name}`);
+    q.push(`WHERE created_at >= ${now}`);
+    q.push(`  AND id NOT IN (SELECT ${mainTable.name}_id FROM audit_log WHERE action = 'CREATE');`);
+    q.push('');
+  }
+
+  if ((check === 'all' || check === 'relations') && tables.length > 1) {
+    const rel = tables[1];
+    q.push(`-- [${check==='all'?6:1}] Related ${rel.name} rows created`);
+    q.push(`SELECT COUNT(*) AS child_count`);
+    q.push(`FROM ${rel.name} r`);
+    q.push(`INNER JOIN ${mainTable.name} p ON p.id = r.${mainTable.name}_id`);
+    q.push(`WHERE p.id = :expected_id;`);
+    q.push('');
+    q.push(`-- [${check==='all'?7:2}] No orphaned ${rel.name} rows`);
+    q.push(`SELECT r.id FROM ${rel.name} r`);
+    q.push(`LEFT JOIN ${mainTable.name} p ON p.id = r.${mainTable.name}_id`);
+    q.push(`WHERE p.id IS NULL;`);
+    q.push('');
+  }
+
+  if (isOracle && (check === 'all' || check === 'existence')) {
+    q.push(`-- [Oracle] Check via sequence / trigger generated ID`);
+    q.push(`SELECT * FROM ${mainTable.name}`);
+    q.push(`WHERE ROWNUM = 1`);
+    q.push(`ORDER BY id DESC;`);
+    q.push('');
+  }
+
+  return q.join('\n');
+}
+
+function parseSchema(schema) {
+  if (!schema.trim()) return [{ name: 'records', cols: ['id','user_id','status','created_at'] }];
+  const tables = [];
+  const parts = schema.match(/(\w+)\s*\(([^)]+)\)/g) || [];
+  parts.forEach(p => {
+    const m = p.match(/(\w+)\s*\(([^)]+)\)/);
+    if (m) {
+      tables.push({
+        name: m[1],
+        cols: m[2].split(',').map(c => c.trim().split(/\s/)[0]).filter(Boolean)
+      });
+    }
+  });
+  return tables.length ? tables : [{ name: schema.split('(')[0].trim() || 'records', cols: ['id','created_at'] }];
+}
+
+// ─── Playwright Snippets ──────────────────────────────────────
+function generateSnippet() {
+  const pattern = document.getElementById('snip-pattern').value;
+  const baseUrl = document.getElementById('snip-url').value || 'process.env.API_URL';
+  const path = document.getElementById('snip-path').value || '/api/resource';
+  const out = snippets[pattern](baseUrl, path);
+  document.getElementById('snip-output').textContent = out;
+}
+
+function copySnippet() {
+  const text = document.getElementById('snip-output').textContent;
+  copyText(text);
+}
+
+function loadTemplate(name) {
+  document.getElementById('tmpl-output').textContent = templates[name] || '// not found';
+}
+
+var snippets = {
+  'basic-post': (base, path) => `import { test, expect } from '@playwright/test';
+import { request } from '@playwright/test';
+
+test('POST ${path} — valid request returns 2xx', async () => {
+  const ctx = await request.newContext({ baseURL: ${base} });
+
+  const res = await ctx.post('${path}', {
+    data: {
+      // TODO: fill with valid payload
+    },
+    headers: { 'Content-Type': 'application/json' }
+  });
+
+  expect(res.status()).toBe(201);
+  const body = await res.json();
+  expect(body).toHaveProperty('id');
+});`,
+
+  'auth-bearer': (base, path) => `import { test, expect } from '@playwright/test';
+
+test('${path} — missing token returns 401', async ({ request }) => {
+  const res = await request.get('${base}${path}');
+  expect(res.status()).toBe(401);
+});
+
+test('${path} — invalid token returns 401', async ({ request }) => {
+  const res = await request.get('${base}${path}', {
+    headers: { Authorization: 'Bearer invalidtoken_abc123' }
+  });
+  expect(res.status()).toBe(401);
+});
+
+test('${path} — valid token returns 200', async ({ request }) => {
+  const token = process.env.TEST_TOKEN!;
+  const res = await request.get('${base}${path}', {
+    headers: { Authorization: \`Bearer \${token}\` }
+  });
+  expect(res.status()).toBe(200);
+});`,
+
+  'auth-login': (base, path) => `import { test, expect } from '@playwright/test';
+
+let authToken: string;
+
+test.beforeAll(async ({ request }) => {
+  const res = await request.post('${base}/auth/login', {
+    data: {
+      email: process.env.TEST_USER_EMAIL,
+      password: process.env.TEST_USER_PASS
+    }
+  });
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  authToken = body.token;
+  expect(authToken).toBeTruthy();
+});
+
+test('${path} — authenticated request', async ({ request }) => {
+  const res = await request.post('${base}${path}', {
+    data: { /* payload */ },
+    headers: { Authorization: \`Bearer \${authToken}\` }
+  });
+  expect(res.status()).toBeLessThan(300);
+});`,
+
+  'neg-400': (base, path) => `import { test, expect } from '@playwright/test';
+
+const invalidPayloads = [
+  { label: 'empty body', data: {} },
+  { label: 'missing required field', data: { someField: 'value' } },
+  { label: 'wrong type', data: { id: 'not-a-number' } },
+  { label: 'null value', data: { requiredField: null } },
+];
+
+for (const { label, data } of invalidPayloads) {
+  test(\`POST ${path} — \${label} returns 400\`, async ({ request }) => {
+    const res = await request.post('${base}${path}', {
+      data,
+      headers: { 'Content-Type': 'application/json' }
+    });
+    expect(res.status()).toBe(400);
+    const body = await res.json();
+    expect(body).toHaveProperty('message');
+  });
+}`,
+
+  'neg-401': (base, path) => `import { test, expect } from '@playwright/test';
+
+test('${path} — no auth header returns 401', async ({ request }) => {
+  const res = await request.get('${base}${path}');
+  expect(res.status()).toBe(401);
+});
+
+test('${path} — malformed Bearer token returns 401', async ({ request }) => {
+  const res = await request.get('${base}${path}', {
+    headers: { Authorization: 'NotBearer abc' }
+  });
+  expect(res.status()).toBe(401);
+});`,
+
+  'neg-404': (base, path) => `import { test, expect } from '@playwright/test';
+
+test('GET ${path}/:id — non-existent ID returns 404', async ({ request }) => {
+  const nonExistentId = 'non-existent-id-99999';
+  const res = await request.get(\`${base}${path}/\${nonExistentId}\`);
+  expect(res.status()).toBe(404);
+  const body = await res.json();
+  expect(body).toHaveProperty('message');
+});`,
+
+  'schema-val': (base, path) => `import { test, expect } from '@playwright/test';
+
+function assertShape(obj: Record<string, unknown>, shape: Record<string, string>) {
+  for (const [key, type] of Object.entries(shape)) {
+    expect(obj).toHaveProperty(key);
+    expect(typeof obj[key]).toBe(type);
+  }
+}
+
+test('${path} — response matches expected schema', async ({ request }) => {
+  const res = await request.get('${base}${path}');
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+
+  // TODO: adjust shape to match your response contract
+  assertShape(body, {
+    id: 'string',
+    createdAt: 'string',
+    status: 'string',
+  });
+});`,
+
+  'pagination': (base, path) => `import { test, expect } from '@playwright/test';
+
+test('${path} — pagination: first page', async ({ request }) => {
+  const res = await request.get(\`${base}${path}?page=1&limit=10\`);
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(Array.isArray(body.data)).toBe(true);
+  expect(body.data.length).toBeLessThanOrEqual(10);
+  expect(body).toHaveProperty('total');
+});
+
+test('${path} — pagination: empty last page returns 200 with []', async ({ request }) => {
+  const res = await request.get(\`${base}${path}?page=99999&limit=10\`);
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(body.data).toEqual([]);
+});
+
+test('${path} — pagination: invalid limit returns 400', async ({ request }) => {
+  const res = await request.get(\`${base}${path}?limit=-1\`);
+  expect(res.status()).toBe(400);
+});`,
+
+  'idempotency': (base, path) => `import { test, expect } from '@playwright/test';
+
+test('PUT ${path} — identical request twice returns same state', async ({ request }) => {
+  const payload = { /* TODO: fill payload */ };
+
+  const first = await request.put('${base}${path}/1', { data: payload });
+  expect(first.status()).toBe(200);
+  const firstBody = await first.json();
+
+  const second = await request.put('${base}${path}/1', { data: payload });
+  expect(second.status()).toBe(200);
+  const secondBody = await second.json();
+
+  expect(secondBody).toEqual(firstBody);
+});`,
+
+  'create-verify': (base, path) => `import { test, expect } from '@playwright/test';
+// Note: db helper is a stub — implement with pg/mysql2/etc.
+// import { queryDB } from '../helpers/db';
+
+test('POST ${path} — record persisted to DB', async ({ request }) => {
+  const payload = { /* TODO: fill payload */ };
+
+  const res = await request.post('${base}${path}', {
+    data: payload,
+    headers: { 'Content-Type': 'application/json' }
+  });
+  expect(res.status()).toBe(201);
+  const body = await res.json();
+  const createdId = body.id;
+
+  // TODO: uncomment and adapt DB verification
+  // const row = await queryDB(
+  //   'SELECT * FROM records WHERE id = $1',
+  //   [createdId]
+  // );
+  // expect(row).toBeTruthy();
+  // expect(row.status).toBe('active');
+
+  expect(createdId).toBeTruthy();
+});`,
+
+  'rate-limit': (base, path) => `import { test, expect } from '@playwright/test';
+
+test('${path} — rate limit returns 429 after threshold', async ({ request }) => {
+  const threshold = 10; // adjust to your API's limit
+  let lastStatus = 0;
+
+  for (let i = 0; i < threshold + 5; i++) {
+    const res = await request.get('${base}${path}');
+    lastStatus = res.status();
+    if (lastStatus === 429) break;
+  }
+
+  expect(lastStatus).toBe(429);
+});`,
+};
+
+var templates = {
+  fixture: `// fixtures/api.ts
+import { test as base, request as pwRequest } from '@playwright/test';
+
+type ApiFixtures = { api: ReturnType<typeof pwRequest['newContext']> extends Promise<infer T> ? T : never };
+
+export const test = base.extend<ApiFixtures>({
+  api: async ({}, use) => {
+    const ctx = await pwRequest.newContext({
+      baseURL: process.env.API_URL,
+      extraHTTPHeaders: {
+        Authorization: \`Bearer \${process.env.TEST_TOKEN}\`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      }
+    });
+    await use(ctx);
+    await ctx.dispose();
+  }
+});
+
+export { expect } from '@playwright/test';`,
+
+  schema: `// helpers/schema.ts
+export function assertShape(
+  obj: Record<string, unknown>,
+  shape: Record<string, string | [string, (v: unknown) => boolean]>
+): void {
+  for (const [key, spec] of Object.entries(shape)) {
+    if (!(key in obj)) throw new Error(\`Missing key: \${key}\`);
+    if (typeof spec === 'string') {
+      if (typeof obj[key] !== spec)
+        throw new Error(\`Key \${key}: expected \${spec}, got \${typeof obj[key]}\`);
+    } else {
+      const [type, validator] = spec;
+      if (typeof obj[key] !== type) throw new Error(\`Key \${key}: wrong type\`);
+      if (!validator(obj[key])) throw new Error(\`Key \${key}: failed validator\`);
+    }
+  }
+}
+
+// Usage:
+// assertShape(body, {
+//   id: 'string',
+//   amount: ['number', v => (v as number) > 0],
+//   createdAt: ['string', v => !isNaN(Date.parse(v as string))],
+// });`,
+
+  'sql-check': `// helpers/db.ts (PostgreSQL example)
+import { Client } from 'pg';
+
+export async function queryDB<T = Record<string, unknown>>(
+  sql: string,
+  params: unknown[] = []
+): Promise<T[]> {
+  const client = new Client({
+    connectionString: process.env.DATABASE_URL
+  });
+  await client.connect();
+  try {
+    const res = await client.query(sql, params);
+    return res.rows as T[];
+  } finally {
+    await client.end();
+  }
+}
+
+// In your test:
+// import { queryDB } from '../helpers/db';
+//
+// const rows = await queryDB(
+//   'SELECT * FROM orders WHERE id = $1 AND status = $2',
+//   [createdId, 'pending']
+// );
+// expect(rows.length).toBe(1);`,
+
+  env: `# .env.test — integration test environment
+# Copy to .env.test.local and fill in values
+
+# API
+API_URL=http://localhost:3000
+API_VERSION=v1
+
+# Auth
+TEST_TOKEN=your_test_jwt_token_here
+TEST_USER_EMAIL=test@example.com
+TEST_USER_PASS=testpassword123
+
+# Database (for DB verification tests)
+DATABASE_URL=postgresql://user:pass@localhost:5432/testdb
+ORACLE_CONN=user/pass@localhost:1521/XEPDB1
+
+# Test config
+TEST_TIMEOUT_MS=10000
+TEST_RETRY_COUNT=2`,
+};
+
+// ─── Pattern Library ──────────────────────────────────────────
+var patterns = [
+  { title: 'Boundary value analysis', cat: 'boundary', desc: 'Test at min, min+1, nominal, max-1, max for every numeric/string input.' },
+  { title: 'Equivalence partitioning', cat: 'boundary', desc: 'Divide input space into valid/invalid partitions; test one value per partition.' },
+  { title: 'Null / missing field matrix', cat: 'negative', desc: 'Systematically omit each required field — expect 400 with field-level error.' },
+  { title: 'Auth header permutations', cat: 'auth', desc: 'No header / wrong scheme / expired / wrong user / insufficient role.' },
+  { title: 'Idempotency verification', cat: 'idempotency', desc: 'Send identical mutating request N times — DB state should reflect exactly 1 execution.' },
+  { title: 'Create → Read consistency', cat: 'integration', desc: 'POST creates resource, GET returns same data. Catches caching and async write issues.' },
+  { title: 'Optimistic lock conflict', cat: 'concurrency', desc: 'Two clients read same record, both send updates — second should get 409 Conflict.' },
+  { title: 'Cascade delete verification', cat: 'integration', desc: 'DELETE parent resource — verify child records removed or NULLed per FK constraint.' },
+  { title: 'Partial update (PATCH)', cat: 'contract', desc: 'PATCH with only one field — other fields unchanged, not nulled out.' },
+  { title: 'Empty collection vs 404', cat: 'contract', desc: 'GET /resources with no results: expect 200 + [] not 404.' },
+  { title: 'Pagination completeness', cat: 'boundary', desc: 'Walk all pages, assert total items == sum of page items, no duplicates.' },
+  { title: 'Concurrent creation race', cat: 'concurrency', desc: '2+ simultaneous POSTs with same unique constraint — only one 201, rest 409.' },
+  { title: 'Timeout / slow dependency', cat: 'reliability', desc: 'Stub external dep to respond in >N seconds — verify timeout and error shape.' },
+  { title: 'Circuit breaker open', cat: 'reliability', desc: 'Repeated failures to external dep — verify circuit opens and fast-fails subsequent calls.' },
+  { title: 'SQL injection probe', cat: 'security', desc: "Inject ' OR 1=1-- into all string params — expect sanitised response, not DB error." },
+  { title: 'Mass assignment', cat: 'security', desc: 'Include extra fields not in API contract (role, admin, price) — verify ignored.' },
+  { title: 'CORS header check', cat: 'contract', desc: 'Verify Access-Control-Allow-Origin response header on relevant endpoints.' },
+  { title: 'Content-Type negotiation', cat: 'contract', desc: 'Send Accept: text/plain to JSON API — expect 406 Not Acceptable.' },
+  { title: 'Large payload rejection', cat: 'boundary', desc: 'Send body > configured max_body_size — expect 413 Payload Too Large.' },
+  { title: 'Date/timezone edge cases', cat: 'boundary', desc: 'Send dates in various timezones/formats — verify normalised storage (UTC).' },
+  { title: 'Soft delete visibility', cat: 'integration', desc: 'After soft-delete, GET by ID returns 404, but audit/admin endpoint still shows it.' },
+  { title: 'Event ordering guarantee', cat: 'integration', desc: 'Verify events emitted in correct order; consumer processes in correct sequence.' },
+  { title: 'Retry-After header', cat: 'contract', desc: 'On 429 rate limit, check Retry-After header is present and value is reasonable.' },
+  { title: 'Consistent error envelope', cat: 'contract', desc: 'All error responses (4xx, 5xx) return same JSON shape: {code, message, details?}.' },
+  { title: 'Token refresh flow', cat: 'auth', desc: 'Use expired access token + valid refresh token — verify new token issued and old invalidated.' },
+];
+
+function renderLib() {
+  const q = document.getElementById('lib-search')?.value.toLowerCase() || '';
+  filterLib(q);
+}
+
+function filterLib() {
+  const q = document.getElementById('lib-search').value.toLowerCase();
+  const grid = document.getElementById('lib-grid');
+  grid.innerHTML = '';
+  patterns.filter(p => !q || p.title.toLowerCase().includes(q) || p.cat.includes(q) || p.desc.toLowerCase().includes(q))
+    .forEach((p, i) => {
+      const card = document.createElement('div');
+      card.className = 'lib-card';
+      card.innerHTML = `<div class="lc-title">${p.title}</div><div class="lc-desc">${p.desc}</div><div class="lc-cat">#${p.cat}</div>`;
+      card.onclick = () => showPattern(p);
+      grid.appendChild(card);
+    });
+  if (!grid.children.length) grid.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px 0;">No patterns matched.</div>';
+}
+
+function showPattern(p) {
+  const el = document.getElementById('lib-detail');
+  el.style.display = 'block';
+  el.classList.remove('empty');
+  el.textContent = `${p.title} [#${p.cat}]\n\n${p.desc}\n\nChecklist:\n  □ Define test data for this scenario\n  □ Identify which endpoint/service applies\n  □ Write expected result before running\n  □ Add to regression suite after first pass`;
+}
+
+// ─── Checklist ────────────────────────────────────────────────
+var checklists = {
+  'crud-post': [
+    ['POSITIVE','201 Created with valid payload'],
+    ['POSITIVE','Response body contains created resource with ID'],
+    ['POSITIVE','DB record exists after request'],
+    ['NEGATIVE','400 on empty body'],
+    ['NEGATIVE','400 on missing required field (each field separately)'],
+    ['NEGATIVE','400 on wrong data type for each field'],
+    ['NEGATIVE','400 on string field empty ""'],
+    ['NEGATIVE','409 on duplicate unique constraint'],
+    ['BOUNDARY','String field at max length'],
+    ['BOUNDARY','String field exceeds max length → 400'],
+    ['BOUNDARY','Numeric field at 0, negative, max'],
+    ['AUTH','401 without auth header'],
+    ['AUTH','403 for role without create permission'],
+    ['SCHEMA','Response Content-Type: application/json'],
+    ['SCHEMA','All expected response fields present'],
+    ['SCHEMA','Consistent error envelope on all 4xx'],
+  ],
+  'crud-get': [
+    ['POSITIVE','200 with valid ID'],
+    ['POSITIVE','Response matches DB state'],
+    ['NEGATIVE','404 on non-existent ID'],
+    ['NEGATIVE','400 on malformed ID format'],
+    ['AUTH','401 without auth'],
+    ['AUTH','403 for unauthorized user accessing another user resource'],
+    ['BOUNDARY','ID = 0 or negative integer'],
+    ['SCHEMA','Response fields match contract'],
+    ['PERF','Response time under load'],
+  ],
+  'crud-put': [
+    ['POSITIVE','200 on valid full update'],
+    ['POSITIVE','Updated fields reflected in subsequent GET'],
+    ['POSITIVE','PUT with same data twice returns same result (idempotent)'],
+    ['NEGATIVE','404 on non-existent resource'],
+    ['NEGATIVE','400 on invalid field values'],
+    ['NEGATIVE','409 on optimistic lock conflict (if applicable)'],
+    ['BOUNDARY','PATCH — only partial fields, others unchanged'],
+    ['AUTH','401 without auth'],
+    ['AUTH','403 for wrong user'],
+    ['SCHEMA','Response body matches updated resource'],
+  ],
+  'crud-del': [
+    ['POSITIVE','204 No Content on valid delete'],
+    ['POSITIVE','Resource no longer returned on GET after delete'],
+    ['POSITIVE','Related records handled (cascade or reject)'],
+    ['NEGATIVE','404 on already deleted resource'],
+    ['NEGATIVE','404 on non-existent resource'],
+    ['AUTH','401 without auth'],
+    ['AUTH','403 for non-owner'],
+    ['BOUNDARY','Delete resource with many children'],
+    ['IDMP','Delete same resource twice → 404 on second, not 500'],
+  ],
+  'auth': [
+    ['POSITIVE','Valid credentials return token'],
+    ['POSITIVE','Token contains correct claims (user ID, roles)'],
+    ['POSITIVE','Refresh token flow works'],
+    ['NEGATIVE','401 on wrong password'],
+    ['NEGATIVE','401 on non-existent user'],
+    ['NEGATIVE','401 on expired token'],
+    ['NEGATIVE','401 on revoked/blacklisted token'],
+    ['BOUNDARY','Login attempts rate limited → 429'],
+    ['SECURITY','SQL injection in username/password fields'],
+    ['SECURITY','Brute force lockout after N attempts'],
+    ['SCHEMA','Token expiry time is correct'],
+  ],
+  'file-upload': [
+    ['POSITIVE','Valid file type and size accepted → 200/201'],
+    ['POSITIVE','File retrievable after upload'],
+    ['NEGATIVE','400 on missing file'],
+    ['NEGATIVE','415 on unsupported file type'],
+    ['NEGATIVE','413 on file exceeding max size'],
+    ['BOUNDARY','File at exactly max size'],
+    ['BOUNDARY','Empty file (0 bytes)'],
+    ['SECURITY','Executable file upload rejected'],
+    ['SECURITY','Path traversal in filename'],
+    ['AUTH','401 without auth'],
+  ],
+  'search': [
+    ['POSITIVE','Returns matching results'],
+    ['POSITIVE','Empty query returns all (or 400 if required)'],
+    ['POSITIVE','Pagination: page 1, page 2 consistent'],
+    ['NEGATIVE','400 on invalid sort field'],
+    ['NEGATIVE','400 on negative limit/offset'],
+    ['BOUNDARY','Limit = 0, limit = max, limit > max'],
+    ['BOUNDARY','Query with special chars / unicode'],
+    ['BOUNDARY','Last page returns 200 with fewer/0 results'],
+    ['PERF','Large result set response time'],
+    ['SCHEMA','Total count consistent with iterated pages'],
+  ],
+  'webhook': [
+    ['POSITIVE','Valid payload accepted → 200'],
+    ['POSITIVE','Event processed and reflected in DB'],
+    ['NEGATIVE','400 on malformed payload'],
+    ['NEGATIVE','Duplicate event ID handled (idempotency)'],
+    ['SECURITY','Signature verification — reject tampered payload'],
+    ['SECURITY','Replay attack: old timestamp rejected'],
+    ['RELIABILITY','Slow processing — webhook returns 200 async, processes later'],
+    ['RELIABILITY','Dead letter / retry on processing failure'],
+  ],
+};
+
+function renderChecklist() {
+  const type = document.getElementById('cl-type').value;
+  const items = checklists[type] || [];
+  const body = document.getElementById('checklist-body');
+  body.innerHTML = '';
+  const catColors = { POSITIVE:'#39ff7a', NEGATIVE:'#ff5555', BOUNDARY:var_('--warn'), AUTH:'#5599ff', SECURITY:'#ff88cc', SCHEMA:'#aaaaff', PERF:'#cc88ff', IDMP:'#88ffcc', RELIABILITY:'#ffcc55' };
+  items.forEach((item, i) => {
+    const [cat, text] = item;
+    const color = catColors[cat] || 'var(--text3)';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:baseline;gap:8px;';
+    row.innerHTML = `<input type="checkbox" id="cl${i}" style="margin-top:2px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;"><span style="font-size:10px;color:${color};min-width:70px;flex-shrink:0;">${cat}</span><label for="cl${i}" style="font-size:12px;color:var(--text2);cursor:pointer;line-height:1.5;">${text}</label>`;
+    body.appendChild(row);
+  });
+}
+
+function var_(v) { return v; }
+
+function resetChecklist() {
+  document.querySelectorAll('#checklist-body input[type=checkbox]').forEach(cb => cb.checked = false);
+}
+
+// ─── Init ────────────────────────────────────────────────────
+renderChecklist();
+// ─── JSON Validator ───────────────────────────────────────────
+
+function validateJSON() {
+  var raw = document.getElementById('jv-input').value;
+  var findings = [];
+  var parsed = null;
+
+  // ── 1. Syntax check ──
+  if (!raw.trim()) {
+    renderFindings([], null, 'Paste JSON first.', raw);
+    return;
+  }
+  try {
+    parsed = JSON.parse(raw);
+  } catch(e) {
+    var msg = e.message || String(e);
+    // Try to extract line/col from error message
+    var pos = msg.match(/position (\d+)/i) || msg.match(/at (\d+)/i);
+    var hint = '';
+    if (pos) {
+      var charIdx = parseInt(pos[1]);
+      var before = raw.slice(Math.max(0, charIdx - 20), charIdx);
+      var after = raw.slice(charIdx, charIdx + 20);
+      hint = '  near: ...' + before + ' ← HERE → ' + after + '...';
+    }
+    findings.push({ level:'error', path:'(root)', msg:'Invalid JSON: ' + msg, fix: hint || 'Check for missing quotes, commas, brackets, or trailing commas.' });
+    renderFindings(findings, null, null, raw);
+    return;
+  }
+
+  // ── 2. Duplicate key check (re-parse raw with custom reviver) ──
+  var dupKeys = findDuplicateKeys(raw);
+  dupKeys.forEach(function(d) {
+    findings.push({ level:'error', path: d.path, msg: 'Duplicate key "' + d.key + '" — later value silently overwrites earlier one', fix: 'Remove or rename one of the duplicate keys.' });
+  });
+
+  // ── 3. Walk the tree ──
+  walkJSON(parsed, '', findings);
+
+  // ── 4. Top-level API checks ──
+  apiChecks(parsed, findings);
+
+  renderFindings(findings, parsed, null, raw);
+}
+
+function findDuplicateKeys(jsonStr) {
+  var dups = [];
+  var stack = [{ path: '', keys: [] }];
+  var i = 0, len = jsonStr.length;
+
+  function skipWhitespace() { while (i < len && /\s/.test(jsonStr[i])) i++; }
+  function parseString() {
+    var s = '';
+    i++; // skip opening "
+    while (i < len) {
+      var c = jsonStr[i++];
+      if (c === '\\') { i++; continue; }
+      if (c === '"') return s;
+      s += c;
+    }
+    return s;
+  }
+
+  while (i < len) {
+    skipWhitespace();
+    if (i >= len) break;
+    var c = jsonStr[i];
+    if (c === '{') {
+      i++;
+      stack.push({ path: stack[stack.length-1].path, keys: [] });
+    } else if (c === '}') {
+      i++;
+      stack.pop();
+    } else if (c === '[' || c === ']' || c === ',' || c === ':') {
+      i++;
+    } else if (c === '"') {
+      var startI = i;
+      var key = parseString();
+      skipWhitespace();
+      if (i < len && jsonStr[i] === ':') {
+        // This is a key
+        var frame = stack[stack.length - 1];
+        var fullPath = (frame.path ? frame.path + '.' : '') + key;
+        if (frame.keys.indexOf(key) !== -1) {
+          dups.push({ path: frame.path || '(root)', key: key });
+        }
+        frame.keys.push(key);
+      }
+    } else if (c === 'n' || c === 't' || c === 'f') {
+      // null/true/false - skip
+      while (i < len && /[a-z]/.test(jsonStr[i])) i++;
+    } else if (c === '-' || (c >= '0' && c <= '9')) {
+      while (i < len && /[\d.eE+\-]/.test(jsonStr[i])) i++;
+    } else {
+      i++;
+    }
+  }
+  return dups;
+}
+
+function walkJSON(node, path, findings, depth) {
+  depth = depth || 0;
+  var displayPath = path || '(root)';
+
+  if (depth > 8) {
+    findings.push({ level:'warning', path: displayPath, msg: 'Deeply nested structure (depth ' + (depth) + ')', fix: 'Consider flattening. APIs deeper than 8 levels are hard to document and test.' });
+    return;
+  }
+
+  if (node === null) {
+    if (path) findings.push({ level:'info', path: displayPath, msg: 'Value is null', fix: 'Ensure null is intentional — consider omitting the field instead if it has no meaning.' });
+    return;
+  }
+
+  var type = Array.isArray(node) ? 'array' : typeof node;
+
+  if (type === 'object') {
+    var keys = Object.keys(node);
+
+    if (keys.length === 0) {
+      findings.push({ level:'info', path: displayPath, msg: 'Empty object {}', fix: 'Empty objects may indicate incomplete data or a placeholder.' });
+      return;
+    }
+
+    if (keys.length > 40) {
+      findings.push({ level:'warning', path: displayPath, msg: 'Object has ' + keys.length + ' keys — very large', fix: 'Consider splitting into sub-objects for clarity.' });
+    }
+
+    // Naming convention check
+    var camel = 0, snake = 0, pascal = 0, other = 0;
+    keys.forEach(function(k) {
+      if (/^[a-z][a-zA-Z0-9]*$/.test(k) && k !== k.toLowerCase()) camel++;
+      else if (/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(k)) snake++;
+      else if (/^[A-Z][a-zA-Z0-9]*$/.test(k)) pascal++;
+      else other++;
+    });
+    var dominant = Math.max(camel, snake, pascal);
+    var mixed = [camel>0, snake>0, pascal>0].filter(Boolean).length > 1 && dominant < keys.length * 0.8;
+    if (mixed && keys.length > 2) {
+      findings.push({ level:'warning', path: displayPath, msg: 'Mixed naming conventions (camelCase: ' + camel + ', snake_case: ' + snake + ', PascalCase: ' + pascal + ')', fix: 'Pick one convention and apply consistently. APIs typically use camelCase (JS) or snake_case (Python/Ruby).' });
+    }
+
+    // Long key names
+    keys.forEach(function(k) {
+      if (k.length > 40) {
+        findings.push({ level:'warning', path: (path ? path + '.' : '') + k, msg: 'Key name is very long (' + k.length + ' chars)', fix: 'Consider a shorter, more readable name.' });
+      }
+    });
+
+    // Recurse
+    keys.forEach(function(k) {
+      var childPath = (path ? path + '.' : '') + k;
+      var val = node[k];
+      checkValue(k, val, childPath, findings, depth);
+      walkJSON(val, childPath, findings, depth + 1);
+    });
+
+  } else if (type === 'array') {
+    if (node.length === 0) {
+      findings.push({ level:'info', path: displayPath, msg: 'Empty array []', fix: 'Empty array may be valid but worth checking if data is expected.' });
+      return;
+    }
+
+    if (node.length > 100) {
+      findings.push({ level:'warning', path: displayPath, msg: 'Array has ' + node.length + ' items — large payload', fix: 'Consider pagination if this is an API response.' });
+    }
+
+    // Mixed types check
+    var types = {};
+    node.forEach(function(item) {
+      var t = item === null ? 'null' : (Array.isArray(item) ? 'array' : typeof item);
+      types[t] = (types[t] || 0) + 1;
+    });
+    var typeKeys = Object.keys(types);
+    if (typeKeys.length > 1) {
+      findings.push({ level:'warning', path: displayPath, msg: 'Mixed types in array: ' + typeKeys.join(', '), fix: 'Arrays should contain items of a single type for predictable API behaviour.' });
+    }
+
+    // Recurse first 20 items
+    var limit = Math.min(node.length, 20);
+    for (var i = 0; i < limit; i++) {
+      walkJSON(node[i], displayPath + '[' + i + ']', findings, depth + 1);
+    }
+  }
+}
+
+function checkValue(key, val, path, findings, depth) {
+  var lk = key.toLowerCase();
+
+  // Null
+  if (val === null) return; // handled in walkJSON
+
+  // Boolean stored as 0/1
+  if ((val === 0 || val === 1) && (lk.startsWith('is') || lk.startsWith('has') || lk.startsWith('can') || lk === 'active' || lk === 'enabled' || lk === 'flag' || lk === 'status')) {
+    findings.push({ level:'warning', path: path, msg: 'Numeric ' + val + ' used for what looks like a boolean field', fix: 'Use true/false instead of 0/1 for boolean semantics.' });
+  }
+
+  // Empty string
+  if (val === '') {
+    findings.push({ level:'warning', path: path, msg: 'Empty string value', fix: 'Use null instead of "" for missing/absent values, or validate this is intentional.' });
+  }
+
+  // Date/time fields — check ISO 8601
+  if (lk.includes('date') || lk.includes('time') || lk.includes('at') || lk.includes('on') || lk === 'timestamp' || lk === 'created' || lk === 'updated' || lk === 'expires') {
+    if (typeof val === 'string' && val.length > 0) {
+      var iso = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(val);
+      if (!iso) {
+        findings.push({ level:'warning', path: path, msg: 'Date-like field "' + key + '" value "' + val + '" is not ISO 8601', fix: 'Use ISO 8601 format: YYYY-MM-DD or YYYY-MM-DDTHH:mm:ssZ' });
+      }
+    }
+    if (typeof val === 'number' && val > 1000000000 && val < 9999999999) {
+      findings.push({ level:'info', path: path, msg: 'Looks like a Unix timestamp (10-digit number)', fix: 'Consider using ISO 8601 string instead — easier to read and debug.' });
+    }
+  }
+
+  // Email field format
+  if (lk === 'email' || lk.endsWith('email') || lk.endsWith('_email')) {
+    if (typeof val === 'string' && val.length > 0) {
+      var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+      if (!emailOk) {
+        findings.push({ level:'warning', path: path, msg: 'Value "' + val + '" does not look like a valid email', fix: 'Ensure email addresses follow format: user@domain.tld' });
+      }
+    }
+  }
+
+  // ID field — should not be empty string
+  if ((lk === 'id' || lk.endsWith('_id') || lk.endsWith('id')) && val === '') {
+    findings.push({ level:'error', path: path, msg: 'ID field is empty string', fix: 'ID fields should be a non-empty string or number.' });
+  }
+
+  // Negative numbers in unusual fields
+  if (typeof val === 'number' && val < 0) {
+    if (lk.includes('count') || lk.includes('qty') || lk.includes('quantity') || lk.includes('price') || lk.includes('amount') || lk.includes('age') || lk.includes('size')) {
+      findings.push({ level:'warning', path: path, msg: 'Negative value (' + val + ') in field that is typically non-negative', fix: 'Verify this is intentional — counts, prices, ages are usually >= 0.' });
+    }
+  }
+
+  // Very long string values
+  if (typeof val === 'string' && val.length > 1000) {
+    findings.push({ level:'info', path: path, msg: 'Very long string value (' + val.length + ' chars)', fix: 'Consider if this should be a separate resource or truncated in list responses.' });
+  }
+
+  // Suspicious patterns in string
+  if (typeof val === 'string') {
+    if (val.trim() !== val) {
+      findings.push({ level:'info', path: path, msg: 'String has leading or trailing whitespace', fix: 'Trim whitespace before storing/sending.' });
+    }
+    // Looks like JSON inside JSON
+    if ((val.startsWith('{') && val.endsWith('}')) || (val.startsWith('[') && val.endsWith(']'))) {
+      try { JSON.parse(val); findings.push({ level:'warning', path: path, msg: 'Value is a JSON string — JSON embedded inside JSON', fix: 'Parse and embed as a real nested object/array instead.' }); } catch(e) {}
+    }
+    // Looks like a number stored as string
+    if (/^\-?\d+(\.\d+)?$/.test(val) && val.length < 20) {
+      findings.push({ level:'info', path: path, msg: 'Number stored as string: "' + val + '"', fix: 'Use numeric type directly unless string is intentional (e.g. for IDs that must preserve leading zeros).' });
+    }
+  }
+}
+
+function apiChecks(root, findings) {
+  if (typeof root !== 'object' || root === null || Array.isArray(root)) return;
+  var keys = Object.keys(root).map(function(k) { return k.toLowerCase(); });
+
+  // Common API field presence suggestions
+  var hasId = keys.some(function(k) { return k === 'id' || k.endsWith('_id') || k.endsWith('id'); });
+  var hasCreated = keys.some(function(k) { return k.includes('created') || k.includes('createdat') || k.includes('created_at'); });
+  var hasUpdated = keys.some(function(k) { return k.includes('updated') || k.includes('updatedat') || k.includes('modified'); });
+
+  if (!hasId && Object.keys(root).length > 2) {
+    findings.push({ level:'info', path:'(root)', msg:'No ID field detected at top level', fix:'Most API resources should have an id or uuid field.' });
+  }
+  if (!hasCreated && Object.keys(root).length > 3) {
+    findings.push({ level:'info', path:'(root)', msg:'No created timestamp at top level', fix:'Consider adding createdAt or created_at for auditability.' });
+  }
+}
+
+function renderFindings(findings, parsed, overrideMsg, raw) {
+  var scoreBar = document.getElementById('jv-score-bar');
+  var badge = document.getElementById('jv-score-badge');
+  var summary = document.getElementById('jv-score-summary');
+  var sizeInfo = document.getElementById('jv-size-info');
+  var container = document.getElementById('jv-findings');
+
+  container.innerHTML = '';
+
+  if (overrideMsg) {
+    scoreBar.style.display = 'none';
+    container.innerHTML = '<div class="jv-finding info"><span class="jv-badge info">INFO</span><span class="jv-msg">' + escHtml(overrideMsg) + '</span></div>';
+    return;
+  }
+
+  var errors   = findings.filter(function(f) { return f.level === 'error'; });
+  var warnings = findings.filter(function(f) { return f.level === 'warning'; });
+  var infos    = findings.filter(function(f) { return f.level === 'info'; });
+
+  // Score: start 100, -20 per error, -5 per warning, -1 per info
+  var score = Math.max(0, 100 - errors.length * 20 - warnings.length * 5 - infos.length * 1);
+  var scoreLabel, scoreColor, scoreBg;
+  if (errors.length > 0)    { scoreLabel = 'INVALID'; scoreColor = '#ff5555'; scoreBg = 'rgba(255,85,85,0.15)'; }
+  else if (score >= 90)     { scoreLabel = 'EXCELLENT'; scoreColor = '#39ff7a'; scoreBg = 'rgba(57,255,122,0.12)'; }
+  else if (score >= 75)     { scoreLabel = 'GOOD'; scoreColor = '#39ff7a'; scoreBg = 'rgba(57,255,122,0.10)'; }
+  else if (score >= 55)     { scoreLabel = 'FAIR'; scoreColor = '#ffb347'; scoreBg = 'rgba(255,179,71,0.12)'; }
+  else                      { scoreLabel = 'POOR'; scoreColor = '#ff5555'; scoreBg = 'rgba(255,85,85,0.12)'; }
+
+  badge.textContent = scoreLabel + ' ' + score + '/100';
+  badge.style.background = scoreBg;
+  badge.style.color = scoreColor;
+  badge.style.border = '1px solid ' + scoreColor + '40';
+
+  var parts = [];
+  if (errors.length)   parts.push(errors.length + ' error' + (errors.length > 1 ? 's' : ''));
+  if (warnings.length) parts.push(warnings.length + ' warning' + (warnings.length > 1 ? 's' : ''));
+  if (infos.length)    parts.push(infos.length + ' note' + (infos.length > 1 ? 's' : ''));
+  if (!parts.length)   parts.push('no issues found');
+  summary.textContent = parts.join(' · ');
+
+  // Size info
+  var bytes = new Blob([raw]).size;
+  var minBytes = parsed !== null ? new Blob([JSON.stringify(parsed)]).size : bytes;
+  var depth = maxDepth(parsed, 0);
+  var keyCount = countKeys(parsed);
+  sizeInfo.textContent = bytes + 'B raw · ' + minBytes + 'B minified · depth ' + depth + ' · ' + keyCount + ' keys';
+
+  scoreBar.style.display = 'flex';
+
+  if (findings.length === 0) {
+    container.innerHTML = '<div class="jv-finding ok"><span class="jv-badge ok">OK</span><span class="jv-msg">No issues found — JSON is valid and well-formed.</span></div>';
+    return;
+  }
+
+  // Group by level
+  var groups = [
+    { label: 'Errors', level: 'error',   items: errors },
+    { label: 'Warnings', level: 'warning', items: warnings },
+    { label: 'Notes', level: 'info',    items: infos },
+  ];
+
+  var html = '';
+  groups.forEach(function(g) {
+    if (!g.items.length) return;
+    html += '<div class="jv-group-head">' + g.label + ' (' + g.items.length + ')</div>';
+    g.items.forEach(function(f) {
+      html += '<div class="jv-finding ' + f.level + '">' +
+        '<span class="jv-badge ' + f.level + '">' + f.level.toUpperCase() + '</span>' +
+        '<span class="jv-path" title="' + escHtml(f.path) + '">' + escHtml(f.path) + '</span>' +
+        '<span class="jv-msg">' + escHtml(f.msg) + (f.fix ? ' <span class="jv-fix">→ ' + escHtml(f.fix) + '</span>' : '') + '</span>' +
+        '</div>';
+    });
+  });
+  container.innerHTML = html;
+}
+
+function maxDepth(node, d) {
+  if (node === null || typeof node !== 'object') return d;
+  var keys = Array.isArray(node) ? node : Object.values(node);
+  if (!keys.length) return d;
+  return Math.max.apply(null, keys.map(function(v) { return maxDepth(v, d + 1); }));
+}
+
+function countKeys(node) {
+  if (node === null || typeof node !== 'object') return 0;
+  if (Array.isArray(node)) return node.reduce(function(s, v) { return s + countKeys(v); }, 0);
+  return Object.keys(node).length + Object.values(node).reduce(function(s, v) { return s + countKeys(v); }, 0);
+}
+
+function formatJSON() {
+  var el = document.getElementById('jv-input');
+  try {
+    el.value = JSON.stringify(JSON.parse(el.value), null, 2);
+  } catch(e) { /* leave as-is if invalid */ }
+}
+
+function minifyJSON() {
+  var el = document.getElementById('jv-input');
+  try {
+    el.value = JSON.stringify(JSON.parse(el.value));
+  } catch(e) { /* leave as-is */ }
+}
+
+function copyJV() {
+  copyText(document.getElementById('jv-input').value);
+}
+
+function clearJV() {
+  document.getElementById('jv-input').value = '';
+  document.getElementById('jv-score-bar').style.display = 'none';
+  document.getElementById('jv-findings').innerHTML = '';
+}
+
+// ─── cURL Builder ─────────────────────────────────────────────
+
+function curlAuthChanged() {
+  var auth = document.getElementById('curl-auth').value;
+  var wrap = document.getElementById('curl-auth-val-wrap');
+  var label = document.getElementById('curl-auth-val-label');
+  if (auth === 'none') {
+    wrap.style.display = 'none';
+  } else {
+    wrap.style.display = 'flex';
+    wrap.style.flexDirection = 'column';
+    if (auth === 'bearer')  label.textContent = 'Bearer token';
+    if (auth === 'basic')   label.textContent = 'user:password';
+    if (auth === 'apikey')  label.textContent = 'API key header name: value';
+  }
+}
+
+function buildCurl() {
+  var method  = document.getElementById('curl-method').value;
+  var url     = document.getElementById('curl-url').value.trim();
+  var headers = document.getElementById('curl-headers').value.trim();
+  var body    = document.getElementById('curl-body').value.trim();
+  var auth    = document.getElementById('curl-auth').value;
+  var authVal = document.getElementById('curl-auth-val').value.trim();
+  var verbose  = document.getElementById('curl-verbose').checked;
+  var insecure = document.getElementById('curl-insecure').checked;
+  var follow   = document.getElementById('curl-follow').checked;
+  var include  = document.getElementById('curl-include').checked;
+
+  if (!url) { url = 'https://api.example.com/endpoint'; }
+
+  var parts = ['curl'];
+  if (verbose)  parts.push('-v');
+  if (insecure) parts.push('-k');
+  if (follow)   parts.push('-L');
+  if (include)  parts.push('-i');
+  parts.push('-X ' + method);
+
+  // Auth headers
+  if (auth === 'bearer' && authVal)  parts.push('-H "Authorization: Bearer ' + authVal + '"');
+  if (auth === 'basic' && authVal)   parts.push('-H "Authorization: Basic ' + btoa(authVal) + '"');
+  if (auth === 'apikey' && authVal) {
+    var kv = authVal.indexOf(':') > -1 ? authVal : 'X-Api-Key: ' + authVal;
+    parts.push('-H "' + kv.trim() + '"');
+  }
+
+  // Custom headers
+  if (headers) {
+    headers.split('\n').forEach(function(h) {
+      h = h.trim();
+      if (h) parts.push('-H "' + h.replace(/"/g, '\\"') + '"');
+    });
+  }
+
+  // Body
+  if (body && method !== 'GET' && method !== 'HEAD' && method !== 'DELETE') {
+    // Pretty-print if valid JSON
+    try {
+      var parsed = JSON.parse(body);
+      body = JSON.stringify(parsed);
+    } catch(e) {}
+    parts.push("-d '" + body.replace(/'/g, "'\\''") + "'");
+  }
+
+  parts.push('"' + url + '"');
+
+  var curlCmd = parts.join(' \\\n  ');
+
+  // Postman raw format (single line curl for import)
+  var postmanParts = ['curl -X ' + method];
+  if (auth === 'bearer' && authVal) postmanParts.push('-H "Authorization: Bearer ' + authVal + '"');
+  if (auth === 'basic' && authVal)  postmanParts.push('-H "Authorization: Basic ' + btoa(authVal) + '"');
+  if (auth === 'apikey' && authVal) { var kv2 = authVal.indexOf(':') > -1 ? authVal : 'X-Api-Key: ' + authVal; postmanParts.push('-H "' + kv2.trim() + '"'); }
+  if (headers) { headers.split('\n').forEach(function(h) { h = h.trim(); if (h) postmanParts.push('-H "' + h.replace(/"/g, '\\"') + '"'); }); }
+  if (body && method !== 'GET' && method !== 'HEAD') postmanParts.push("-d '" + body.replace(/'/g, "'\\''") + "'");
+  postmanParts.push('"' + url + '"');
+  var postmanCmd = postmanParts.join(' ');
+
+  document.getElementById('curl-out').textContent = curlCmd;
+  document.getElementById('curl-postman-out').textContent = postmanCmd;
+  document.getElementById('curl-output-wrap').style.display = 'flex';
+  document.getElementById('curl-output-wrap').style.flexDirection = 'column';
+}
+
+function copyCurl(id) {
+  copyText(document.getElementById(id).textContent);
+  var btn = event.currentTarget;
+  var orig = btn.textContent;
+  btn.textContent = 'copied!';
+  setTimeout(function() { btn.textContent = orig; }, 1200);
+}
+
+function clearCurl() {
+  ['curl-url','curl-headers','curl-body','curl-auth-val'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('curl-method').value = 'POST';
+  document.getElementById('curl-auth').value = 'none';
+  document.getElementById('curl-output-wrap').style.display = 'none';
+  document.getElementById('curl-auth-val-wrap').style.display = 'none';
+}
+
+// ─── Status Code Reference ─────────────────────────────────────
+
+var statusCodes = [
+  // 1xx
+  { code:100, name:'Continue',                  desc:'Server received request headers, client should proceed.',                                                      when:'Rarely returned directly; used in 100-continue negotiation.',                test:'Verify your client handles 100 before the final response.',          range:'1' },
+  // 2xx
+  { code:200, name:'OK',                        desc:'Request succeeded. Response body contains the result.',                                                        when:'GET, PUT, PATCH succeeded. Also POST when resource already existed.',     test:'Verify response body schema, required fields, and correct values.',   range:'2' },
+  { code:201, name:'Created',                   desc:'Resource was successfully created.',                                                                           when:'POST that creates a new resource.',                                       test:'Verify Location header present, body has new resource ID, DB record created.', range:'2' },
+  { code:202, name:'Accepted',                  desc:'Request accepted for async processing — not yet completed.',                                                   when:'Long-running operations (import jobs, email sends, report generation).', test:'Poll the status endpoint; verify eventual completion or failure.',     range:'2' },
+  { code:204, name:'No Content',                desc:'Request succeeded, no body returned.',                                                                         when:'DELETE succeeded, or PUT/PATCH with no body in response.',               test:'Verify body is empty, verify resource is actually gone from DB.',      range:'2' },
+  { code:206, name:'Partial Content',           desc:'Partial resource returned (range request).',                                                                   when:'File downloads, video streaming with Range header.',                     test:'Verify Content-Range header matches requested range.',                range:'2' },
+  // 3xx
+  { code:301, name:'Moved Permanently',         desc:'Resource has permanently moved to new URL.',                                                                   when:'URL restructuring, domain migration.',                                    test:'Verify Location header, verify client follows redirect correctly.',   range:'3' },
+  { code:302, name:'Found (Temporary Redirect)',desc:'Resource temporarily at different URL.',                                                                       when:'Temporary redirects during maintenance.',                                 test:'Verify client does not cache this redirect.',                         range:'3' },
+  { code:304, name:'Not Modified',              desc:'Cached version is still valid — no body returned.',                                                            when:'Client sent If-None-Match or If-Modified-Since, resource unchanged.',    test:'Verify ETag / Last-Modified headers; verify client uses cached copy.', range:'3' },
+  // 4xx
+  { code:400, name:'Bad Request',               desc:'Request is malformed, invalid, or missing required data.',                                                     when:'Missing required fields, wrong types, invalid format, validation fail.',  test:'Verify error body has field-level messages. Test each invalid input.', range:'4' },
+  { code:401, name:'Unauthorized',              desc:'Authentication required or credentials are invalid/expired.',                                                  when:'Missing, malformed, or expired token.',                                   test:'No token, wrong token, expired token — all should return 401.',       range:'4' },
+  { code:403, name:'Forbidden',                 desc:'Authenticated but not authorised to access this resource.',                                                    when:'Valid token but insufficient role or permission.',                        test:'Use a token for a different role/user and verify 403.',               range:'4' },
+  { code:404, name:'Not Found',                 desc:'Resource does not exist at this URL.',                                                                         when:'ID that does not exist, wrong URL path.',                                 test:'Non-existent ID, deleted resource, wrong endpoint path.',             range:'4' },
+  { code:405, name:'Method Not Allowed',        desc:'HTTP method not supported on this endpoint.',                                                                  when:'Sending POST to a GET-only endpoint.',                                    test:'Try each wrong method (POST→GET, GET→POST etc.) on your endpoints.',  range:'4' },
+  { code:406, name:'Not Acceptable',            desc:'Server cannot produce response in format requested by Accept header.',                                         when:'Client sends Accept: text/plain to a JSON-only API.',                    test:'Send wrong Accept header — verify 406, not a mangled response.',      range:'4' },
+  { code:408, name:'Request Timeout',           desc:'Server timed out waiting for the request body.',                                                               when:'Slow client upload, network issues during request.',                     test:'Simulate a very slow body send.',                                     range:'4' },
+  { code:409, name:'Conflict',                  desc:'Request conflicts with current state of the resource.',                                                        when:'Duplicate unique field, optimistic lock conflict, stale write.',          test:'Send same POST twice (unique constraint), concurrent updates.',       range:'4' },
+  { code:410, name:'Gone',                      desc:'Resource existed but has been permanently deleted.',                                                           when:'Soft-deleted resources that are permanently removed.',                   test:'Verify 410 vs 404 distinction for permanently removed resources.',    range:'4' },
+  { code:413, name:'Content Too Large',         desc:'Request body exceeds the server\'s size limit.',                                                               when:'File uploads, large JSON payloads over configured max.',                 test:'Send body slightly over and well over the size limit.',               range:'4' },
+  { code:415, name:'Unsupported Media Type',    desc:'Content-Type header is not supported by this endpoint.',                                                       when:'Sending text/plain body to a JSON endpoint.',                            test:'Try Content-Type: text/plain, application/xml with JSON endpoints.',  range:'4' },
+  { code:422, name:'Unprocessable Entity',      desc:'Request is well-formed but has semantic validation errors.',                                                   when:'Business rule violations (e.g. end date before start date).',            test:'Trigger domain-level validation errors, not just format errors.',     range:'4' },
+  { code:429, name:'Too Many Requests',         desc:'Client has sent too many requests in a given time window.',                                                    when:'Rate limiting triggered.',                                               test:'Send N+1 requests; verify 429 with Retry-After header.',             range:'4' },
+  { code:451, name:'Unavailable For Legal Reasons', desc:'Access denied for legal reasons (GDPR, court order, etc.).',                                              when:'Geo-blocked content, legally restricted resources.',                     test:'Verify appropriate response for restricted content/regions.',         range:'4' },
+  // 5xx
+  { code:500, name:'Internal Server Error',     desc:'Generic unhandled server-side error.',                                                                         when:'Unhandled exception, crash, unexpected condition.',                       test:'Verify error does NOT leak stack traces or internal details to client.', range:'5' },
+  { code:501, name:'Not Implemented',           desc:'The server does not support the functionality required.',                                                      when:'Method is valid but not implemented on this server.',                    test:'Verify appropriate response when calling unimplemented features.',    range:'5' },
+  { code:502, name:'Bad Gateway',               desc:'Server acting as gateway received an invalid response from upstream.',                                         when:'Upstream service returned garbage or wrong protocol.',                   test:'Simulate upstream failure; verify graceful error handling.',           range:'5' },
+  { code:503, name:'Service Unavailable',       desc:'Server is temporarily unable to handle requests.',                                                             when:'Maintenance mode, overload, dependency down.',                           test:'Verify Retry-After header present; test circuit breaker behaviour.',  range:'5' },
+  { code:504, name:'Gateway Timeout',           desc:'Server acting as gateway did not receive a timely response from upstream.',                                    when:'Upstream timeout, slow third-party service.',                            test:'Simulate slow upstream; verify timeout and error response.',          range:'5' },
+];
+
+var _statusRange = '';
+
+function renderStatus() {
+  var q = (document.getElementById('status-search').value || '').toLowerCase();
+  var grid = document.getElementById('status-grid');
+  grid.innerHTML = '';
+  var filtered = statusCodes.filter(function(s) {
+    if (_statusRange && !String(s.code).startsWith(_statusRange)) return false;
+    if (!q) return true;
+    return String(s.code).includes(q) || s.name.toLowerCase().includes(q) ||
+           s.desc.toLowerCase().includes(q) || s.when.toLowerCase().includes(q) || s.test.toLowerCase().includes(q);
+  });
+  if (!filtered.length) {
+    grid.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px 0;">No status codes matched.</div>';
+    return;
+  }
+  filtered.forEach(function(s) {
+    var colorClass = 'status-' + s.range + 'xx';
+    var card = document.createElement('div');
+    card.className = 'status-card';
+    card.setAttribute('data-code', s.code);
+    card.innerHTML =
+      '<span class="status-code ' + colorClass + '">' + s.code + '</span>' +
+      '<span class="status-name">' + escHtml(s.name) + '</span>' +
+      '<span class="status-desc">' + escHtml(s.desc) + '</span>';
+    card.onclick = function() { toggleStatusDetail(s, card); };
+    grid.appendChild(card);
+  });
+}
+
+function toggleStatusDetail(s, card) {
+  var existing = card.querySelector('.status-detail');
+  if (existing) {
+    if (existing.classList.contains('open')) { existing.classList.remove('open'); return; }
+    existing.classList.add('open'); return;
+  }
+  var detail = document.createElement('div');
+  detail.className = 'status-detail open';
+  detail.innerHTML =
+    '<div class="status-detail-row"><span class="status-detail-label">When returned</span><span class="status-detail-val">' + escHtml(s.when) + '</span></div>' +
+    '<div class="status-detail-row"><span class="status-detail-label">What to test</span><span class="status-detail-val">' + escHtml(s.test) + '</span></div>';
+  card.appendChild(detail);
+}
+
+function filterStatus() { renderStatus(); }
+
+function filterStatusRange(range) {
+  _statusRange = range;
+  renderStatus();
+}
+
+// ─── Regex Tester ──────────────────────────────────────────────
+
+var regexPresets = [
+  { label: 'Email',         pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$',                           samples: 'jan@test.pl\nnot-an-email\nuser@domain.com\nmissing@tld\n@nodomain.com' },
+  { label: 'UUID',          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', samples: '550e8400-e29b-41d4-a716-446655440000\nnot-a-uuid\n550e8400-e29b-41d4-a716-44665544000' },
+  { label: 'ISO 8601 date', pattern: '^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})?)?$', samples: '2024-01-15\n2024-01-15T10:30:00Z\n2024-01-15T10:30:00+02:00\n15/01/2024\nJan 15, 2024' },
+  { label: 'JWT',           pattern: '^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$',      samples: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U\nnot.a.jwt.token.here\nonly.two' },
+  { label: 'PESEL',         pattern: '^\\d{11}$',                                                  samples: '44051401458\n123456789\n440514014589\nabc12345678' },
+  { label: 'NIP',           pattern: '^\\d{10}$',                                                  samples: '5260250274\n123456789\n52602502740\nabc1234567' },
+  { label: 'Polish postal', pattern: '^\\d{2}-\\d{3}$',                                           samples: '00-001\n01-234\n0-001\n001-234\n00001' },
+  { label: 'Phone (PL)',    pattern: '^(\\+48)?[\\s-]?(\\d{3}[\\s-]?){2}\\d{3}$',               samples: '+48 123 456 789\n123456789\n+48123456789\n+48 12 345 67 89\nabc123' },
+  { label: 'Positive int',  pattern: '^[1-9]\\d*$',                                               samples: '1\n42\n100\n0\n-5\n3.14\nabc' },
+  { label: 'Semver',        pattern: '^\\d+\\.\\d+\\.\\d+(-[a-zA-Z0-9.]+)?(\\+[a-zA-Z0-9.]+)?$', samples: '1.0.0\n2.3.14\n1.0.0-alpha.1\n1.0\nv1.0.0' },
+  { label: 'Hex color',     pattern: '^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$',                      samples: '#fff\n#FF0000\n#1a2b3c\n#GGGGGG\nff0000' },
+  { label: 'IPv4',          pattern: '^((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)$', samples: '192.168.1.1\n255.255.255.0\n0.0.0.0\n256.1.1.1\nnot.an.ip' },
+];
+
+function initRegexPresets() {
+  var wrap = document.getElementById('regex-presets');
+  if (!wrap) return;
+  regexPresets.forEach(function(preset) {
+    var chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.textContent = preset.label;
+    chip.onclick = function() {
+      document.getElementById('regex-pattern').value = preset.pattern;
+      document.getElementById('regex-input').value = preset.samples;
+      runRegex();
+    };
+    wrap.appendChild(chip);
+  });
+}
+
+function runRegex() {
+  var patternRaw = document.getElementById('regex-pattern').value;
+  var input = document.getElementById('regex-input').value;
+  var flagI = document.getElementById('regex-flag-i').checked;
+  var flagM = document.getElementById('regex-flag-m').checked;
+  var flagG = document.getElementById('regex-flag-g').checked;
+  var resultsEl = document.getElementById('regex-results');
+  var errorEl = document.getElementById('regex-error');
+
+  resultsEl.innerHTML = '';
+  errorEl.style.display = 'none';
+
+  if (!patternRaw || !input.trim()) return;
+
+  var flags = (flagG ? 'g' : '') + (flagI ? 'i' : '') + (flagM ? 'm' : '');
+  var rx;
+  try {
+    rx = new RegExp(patternRaw, flags);
+  } catch(e) {
+    errorEl.textContent = 'Invalid regex: ' + e.message;
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  var lines = input.split('\n');
+  var matchCount = 0, noMatchCount = 0;
+
+  lines.forEach(function(line) {
+    if (line === '' && lines.length > 1) return; // skip empty separator lines
+    var div = document.createElement('div');
+    // Reset lastIndex for global flag
+    rx.lastIndex = 0;
+    var matches = [];
+    if (flagG) {
+      var m;
+      var safeLine = line;
+      var highlighted = '';
+      var lastIdx = 0;
+      rx.lastIndex = 0;
+      while ((m = rx.exec(safeLine)) !== null) {
+        matches.push(m[0]);
+        highlighted += escHtml(safeLine.slice(lastIdx, m.index));
+        highlighted += '<span class="rx-match">' + escHtml(m[0]) + '</span>';
+        lastIdx = m.index + m[0].length;
+        if (m[0].length === 0) { rx.lastIndex++; break; }
+      }
+      highlighted += escHtml(safeLine.slice(lastIdx));
+      if (matches.length > 0) {
+        matchCount++;
+        div.className = 'rx-result match';
+        div.innerHTML = '<span class="rx-icon" style="color:var(--accent);">✓</span><span class="rx-val">' + highlighted + '</span><span class="rx-count">' + matches.length + ' match' + (matches.length>1?'es':'') + '</span>';
+      } else {
+        noMatchCount++;
+        div.className = 'rx-result nomatch';
+        div.innerHTML = '<span class="rx-icon" style="color:var(--err);">✗</span><span class="rx-val">' + escHtml(line) + '</span><span class="rx-count">no match</span>';
+      }
+    } else {
+      rx.lastIndex = 0;
+      var m2 = rx.exec(line);
+      if (m2) {
+        matchCount++;
+        var hi = escHtml(line.slice(0, m2.index)) + '<span class="rx-match">' + escHtml(m2[0]) + '</span>' + escHtml(line.slice(m2.index + m2[0].length));
+        div.className = 'rx-result match';
+        div.innerHTML = '<span class="rx-icon" style="color:var(--accent);">✓</span><span class="rx-val">' + hi + '</span><span class="rx-count">match</span>';
+      } else {
+        noMatchCount++;
+        div.className = 'rx-result nomatch';
+        div.innerHTML = '<span class="rx-icon" style="color:var(--err);">✗</span><span class="rx-val">' + escHtml(line) + '</span><span class="rx-count">no match</span>';
+      }
+    }
+    resultsEl.appendChild(div);
+  });
+
+  // Summary line
+  if (lines.filter(function(l){return l!=='';}).length > 1) {
+    var summary = document.createElement('div');
+    summary.style.cssText = 'font-size:11px;color:var(--text3);padding:6px 0 0;';
+    summary.textContent = matchCount + ' matched · ' + noMatchCount + ' did not match';
+    resultsEl.appendChild(summary);
+  }
+}
+
+// Init on load
+(function() {
+  renderStatus();
+  initRegexPresets();
+})();
+
+</script>
+</body>
+</html>
